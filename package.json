@@ -1,0 +1,7 @@
+{
+  "name": "emma-learn",
+  "private": true,
+  "type": "module",
+  "description": "Mon carnet - aide aux devoirs familiale calée sur le programme de l'Éducation nationale",
+  "engines": { "node": ">=20" }
+}

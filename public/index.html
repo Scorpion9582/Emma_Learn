@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon carnet</title>
+<meta name="theme-color" content="#2343c9">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700&family=Nunito:wght@400;600;700&display=swap">
+<style>
+/* Carnet d'écolier : page blanche, marge rouge, encre bleue, surligneur jaune. Baloo 2 + Nunito. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f2ea,#13151b);--paper:light-dark(#fff,#1c1f28);--ink:light-dark(#1b1f2a,#eceef4);--muted:light-dark(#5b6274,#a3a9b9);--blue:light-dark(#2343c9,#8fa5ff);--blues:light-dark(#e9edfc,#242c4f);--hl:#ffd84d;--red:light-dark(#c8243a,#ff7f8e);--ok:light-dark(#1d8550,#5fd39a);--mid:light-dark(#2f6fd6,#7fb0ff);--todo:light-dark(#e07a16,#ffaa55);--none:light-dark(#dcdad1,#343947);--line:light-dark(#e4e1d7,#2d313c)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#veil{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center}
+#veil .box{max-width:420px}
+#veil h2{font-size:30px;margin:18px 0 6px}
+#veil p{color:var(--muted);margin:0}
+.spin{width:64px;height:64px;margin:auto;border-radius:50%;border:7px solid var(--blues);border-top-color:var(--blue);animation:sp 1s linear infinite}
+.done{width:64px;height:64px;margin:auto;border-radius:50%;background:var(--ok);display:grid;place-items:center}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+<div id="veil" role="status" aria-live="polite"><div class="box"><div class="spin" id="veilIcon"></div><h2 id="veilTitle">Ouverture de ton carnet…</h2><p id="veilText"></p></div></div>
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:var(--blue);color:#fff}
+.top .in{max-width:1180px;margin:auto;padding:10px 20px 0;display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.brand{font:700 24px/1 "Baloo 2",sans-serif;display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{flex:none}
+.who{font-size:14px;opacity:.9}
+#installBtn{border:2px solid #fff;background:transparent;color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;min-height:40px}
+nav{width:100%;display:flex;gap:4px;overflow-x:auto}
+nav button{flex:none;border:0;background:none;color:#fff;opacity:.8;padding:10px 16px 12px;border-radius:10px 10px 0 0;font-weight:700;min-height:44px}
+nav button[aria-current=page]{background:var(--bg);color:var(--blue);opacity:1}
+#banner{max-width:1180px;margin:10px auto 0;padding:10px 14px;border-radius:10px;background:var(--hl);color:#2b2300;font-size:14px}
+main{max-width:1180px;margin:auto;padding:18px 20px 60px}
+.sheet{background:var(--paper);border-radius:16px;padding:clamp(18px,3vw,32px);padding-left:clamp(26px,5vw,56px);position:relative;box-shadow:0 1px 0 var(--line),0 10px 30px -18px rgba(0,0,0,.25);margin-bottom:18px}
+.sheet::before{content:"";position:absolute;top:0;bottom:0;left:clamp(12px,2.6vw,30px);border-left:2px solid color-mix(in srgb,var(--red) 45%,transparent)}
+.sheet h2{font-size:clamp(26px,4vw,34px);margin-bottom:6px}
+.sheet h3{font-size:21px;margin:18px 0 8px}
+.lead{color:var(--muted);margin:0 0 14px}
+mark{background:linear-gradient(transparent 45%,var(--hl) 45%);color:inherit;padding:0 2px}
+.btn{border:0;border-radius:12px;padding:11px 18px;min-height:44px;font-weight:700;background:var(--blue);color:#fff}
+.btn.ghost{background:var(--blues);color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.chip{border:2px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;text-align:left}
+.chip[aria-pressed=true]{border-color:var(--blue);background:var(--blues);color:var(--blue)}
+label.f{display:block;font-weight:700;margin:12px 0 6px}
+input[type=text],input[type=password],select,textarea{width:100%;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper)}
+textarea{min-height:110px;resize:vertical}
+.small{font-size:14px;color:var(--muted)}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.keys button{min-width:40px;min-height:38px;border:2px solid var(--line);background:var(--paper);border-radius:9px;font-weight:700;font-size:17px}
+@media print{body>*:not(#bilanPrint){display:none!important}#bilanPrint{display:block!important}}
+</style>
+
+<header class="top"><div class="in">
+  <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="3" width="20" height="24" rx="3" fill="#fff"/><path d="M8 3v24" stroke="#ff8a98" stroke-width="2"/><path d="M11 10h9M11 15h9M11 20h6" stroke="#2343c9" stroke-width="2" stroke-linecap="round"/><rect x="18" y="17" width="9" height="4" rx="1" transform="rotate(-40 22 19)" fill="#ffd84d"/></svg><span id="brandTxt">Mon carnet</span></div>
+  <button id="installBtn" class="hide" type="button">Installer sur cet ordinateur</button>
+  <div class="who" id="who"></div>
+  <nav aria-label="Sections">
+    <button data-v="accueil" aria-current="page">Accueil</button>
+    <button data-v="apprendre">Comprendre</button>
+    <button data-v="devoirs">Devoirs</button>
+    <button data-v="reviser">Réviser</button>
+    <button data-v="parent">Parent</button>
+  </nav>
+</div></header>
+<div id="banner" class="hide" role="status"></div>
+
+<main>
+
+<style>
+.homeGrid{display:grid;gap:18px}
+@media(min-width:1000px){.homeGrid{grid-template-columns:minmax(0,1fr) 360px;align-items:start}.homeGrid .side{position:sticky;top:120px}}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--muted);margin:6px 0 14px}
+.legend i,.dot{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px}
+.s-ok{background:var(--ok)}.s-mid{background:var(--mid)}.s-todo{background:var(--todo)}.s-none{background:var(--none)}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:18px 28px}
+.subj h3{margin:0 0 8px}
+.th{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr);gap:8px;align-items:center;padding:6px 0;border-top:1px dashed var(--line)}
+.th span{font-size:14px;font-weight:600;color:var(--muted)}
+.cells{display:flex;flex-wrap:wrap;gap:6px}
+.cell{width:40px;height:40px;border-radius:9px;border:0;position:relative}
+.cell.pin::after{content:"";position:absolute;right:-3px;top:-3px;width:12px;height:12px;border-radius:50%;background:var(--hl);border:2px solid var(--paper)}
+.cell[aria-expanded=true]{outline:3px solid var(--ink);outline-offset:2px}
+#fiche{margin-top:16px;border:2px solid var(--blue);border-radius:14px;padding:16px}
+#fiche h3{margin:0 0 4px}
+.sugg{display:grid;gap:8px}
+.sugg button{display:flex;gap:10px;align-items:center;justify-content:space-between;width:100%;text-align:left;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:10px 14px;min-height:44px;font-weight:600}
+.sugg button small{color:var(--muted);font-weight:600;white-space:nowrap}
+.pinbox{background:color-mix(in srgb,var(--hl) 28%,var(--paper));border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.pinbox h3{margin:0 0 8px;font-size:19px}
+</style>
+<section id="v-accueil">
+  <div class="sheet">
+    <h2 id="hello">Bonjour !</h2>
+    <p class="lead">Choisis ce que tu veux faire, ou touche une case de ta carte pour travailler une notion précise.</p>
+    <div id="nameBox" class="hide">
+      <label class="f" for="nameIn">Comment tu t'appelles ?</label>
+      <div class="row"><input type="text" id="nameIn" maxlength="30" style="max-width:260px"><button class="btn" id="nameOk" type="button">C'est moi</button></div>
+    </div>
+    <div class="row" style="margin-top:10px">
+      <button class="btn" data-go="apprendre" type="button">Comprendre une notion</button>
+      <button class="btn" data-go="devoirs" type="button">M'aider sur un exercice</button>
+      <button class="btn ghost" data-go="reviser" type="button">Faire un quiz</button>
+    </div>
+  </div>
+  <div class="homeGrid">
+    <div class="sheet">
+      <h3 style="margin-top:0">Ma carte des compétences</h3>
+      <div class="legend"><span><i class="s-ok"></i>Acquis</span><span><i class="s-mid"></i>En cours</span><span><i class="s-todo"></i>À revoir</span><span><i class="s-none"></i>Pas encore vu</span></div>
+      <div class="map" id="map"></div>
+      <div id="fiche" class="hide"></div>
+    </div>
+    <div class="sheet side">
+      <div id="pins" class="pinbox hide"><h3>Proposé par tes parents cette semaine</h3><div class="sugg" id="pinList"></div></div>
+      <div id="consoBox" class="hide"><h3 style="margin-top:0" id="consoTitle">À consolider</h3><p class="small">Des notions de l'an dernier à renforcer.</p><div class="sugg" id="conso"></div></div>
+      <div id="revoirBox"><h3 style="margin-top:0">À revoir en ce moment</h3><div class="sugg" id="revoir"></div></div>
+      <p class="small" id="emptySide">Fais un premier quiz : tes notions à revoir apparaîtront ici.</p>
+    </div>
+  </div>
+</section>
+
+<style>
+.picker .grp{margin-bottom:12px}
+.picker .grp b{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+.picker .row{gap:8px}
+.chatWrap{max-width:900px}
+.chatHead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.msgs{display:flex;flex-direction:column;gap:12px;margin:10px 0 14px}
+.msg{max-width:88%;padding:12px 14px;border-radius:14px;line-height:1.6;overflow-wrap:anywhere}
+.msg.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--blues);border-bottom-left-radius:4px}
+.msg.a .rep{display:inline-block;margin-top:8px;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:4px 0;min-height:32px}
+.msg ul{margin:6px 0;padding-left:20px}
+.msg img{max-width:100%;border-radius:8px;display:block}
+.compose{display:flex;gap:8px;align-items:flex-end}
+.compose textarea{min-height:56px;flex:1}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#dvDrop{border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;color:var(--muted)}
+#dvDrop.over{border-color:var(--blue);background:var(--blues)}
+.photoPrev{max-width:320px;max-height:260px;border-radius:10px;margin:10px auto 0;display:block}
+</style>
+<section id="v-apprendre" class="hide">
+  <div class="sheet">
+    <h2>Comprendre une notion</h2>
+    <p class="lead">Choisis une notion : je te l'explique avec un exemple, puis je te pose une petite question.</p>
+    <div class="row" id="apMat" role="group" aria-label="Matière"></div>
+    <div class="picker" id="apPick" style="margin-top:14px"></div>
+    <div id="apChat" class="chatWrap hide"></div>
+  </div>
+</section>
+
+<section id="v-devoirs" class="hide">
+  <div class="sheet">
+    <h2>Aide aux devoirs</h2>
+    <p class="lead">Je ne fais pas l'exercice à ta place : je t'aide à <mark>trouver toi-même</mark>, un indice à la fois.</p>
+    <form id="dvForm" class="chatWrap">
+      <div class="row" style="align-items:flex-start">
+        <div style="flex:1 1 220px"><label class="f" for="dvMat">Matière</label><select id="dvMat"></select></div>
+        <div style="flex:2 1 300px"><label class="f" for="dvComp">Chapitre (si tu le sais)</label><select id="dvComp"></select></div>
+      </div>
+      <label class="f" for="dvTxt">Recopie la consigne</label>
+      <div class="keys" data-for="dvTxt"></div>
+      <textarea id="dvTxt" placeholder="Par exemple : Calcule 3/4 + 5/8 et simplifie le résultat."></textarea>
+      <label class="f" for="dvPhoto">Ou ajoute une photo de l'exercice</label>
+      <div id="dvDrop">Glisse une image ici, colle une capture d'écran avec Ctrl+V, ou <input type="file" id="dvPhoto" accept="image/*" style="max-width:260px">
+        <img id="dvPrev" class="photoPrev hide" alt="Photo de l'exercice">
+        <button type="button" class="btn ghost hide" id="dvClear" style="margin-top:10px">Retirer la photo</button>
+      </div>
+      <div class="row" style="margin-top:14px"><button class="btn" type="submit">On commence</button></div>
+    </form>
+    <div id="dvChat" class="chatWrap hide"></div>
+  </div>
+</section>
+
+<style>
+.qbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 16px}
+.qbar i{display:block;height:100%;background:var(--blue);transition:width .3s}
+.qq{font-size:19px;font-weight:700;margin:0 0 14px;white-space:pre-line}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.opt{text-align:left;border:2px solid var(--line);background:var(--paper);border-radius:12px;padding:12px 14px;min-height:52px;font-weight:600}
+.opt.good{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--paper))}
+.opt.bad{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--paper))}
+.expl{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--blues)}
+.score{font:700 clamp(48px,10vw,72px)/1 "Baloo 2",sans-serif;color:var(--blue)}
+.res{display:grid;gap:6px;margin:14px 0;max-width:640px}
+.res div{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:6px 0}
+.res b{white-space:nowrap}
+#rvRun{max-width:none}
+</style>
+<section id="v-reviser" class="hide">
+  <div class="sheet" id="rvSetup">
+    <h2>Réviser</h2>
+    <p class="lead">Choisis jusqu'à 4 notions, puis un quiz rapide ou un contrôle blanc.</p>
+    <div class="row" id="rvMat" role="group" aria-label="Matière"></div>
+    <div class="row" style="margin-top:12px"><button class="btn ghost" id="rvAuto" type="button">Choisir pour moi</button><span class="small" id="rvCount"></span></div>
+    <div class="picker" id="rvPick" style="margin-top:14px"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn" id="rvQuick" type="button" disabled>Quiz rapide · 5 questions</button>
+      <button class="btn" id="rvExam" type="button" disabled>Contrôle blanc · 10 questions</button>
+    </div>
+  </div>
+  <div class="sheet hide" id="rvRun"></div>
+</section>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:10px 0 6px}
+.kpi{border:2px solid var(--line);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font:700 30px/1.1 "Baloo 2",sans-serif;color:var(--blue)}
+.kpi span{font-size:14px;color:var(--muted)}
+.bars{display:grid;gap:12px}
+.bar{display:flex;height:22px;border-radius:7px;overflow:hidden;background:var(--none)}
+.bar i{display:block;height:100%}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n{text-align:right;white-space:nowrap}
+.clist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 28px}
+.clist h3{grid-column:1/-1}
+.clist .th{grid-template-columns:minmax(0,1fr) auto}
+.clist .lab{display:flex;gap:8px;align-items:baseline;font-size:15px}
+.clist .lab .dot{flex:none}
+.star{border:2px solid var(--line);background:var(--paper);border-radius:10px;min-height:40px;padding:4px 10px;font-size:14px;font-weight:700;white-space:nowrap}
+.star[aria-pressed=true]{background:var(--hl);border-color:var(--hl);color:#2b2300}
+.pinform{max-width:320px}
+.yearbox{border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px}
+.yearbox.hot{border-color:var(--hl);background:color-mix(in srgb,var(--hl) 22%,var(--paper))}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted)}.stack td:empty{display:none}.th{grid-template-columns:1fr}}
+</style>
+<section id="v-parent" class="hide">
+  <div class="sheet" id="pLock">
+    <h2 id="pLockTitle">Espace parent</h2>
+    <p class="lead" id="pLockTxt">Entre ton code parent.</p>
+    <form class="pinform" id="pForm">
+      <label class="f" for="pIn">Code (4 chiffres ou plus)</label>
+      <input type="password" id="pIn" inputmode="numeric" maxlength="8" autocomplete="off">
+      <div class="row" style="margin-top:12px"><button class="btn" type="submit">Ouvrir</button><span class="small" id="pErr" role="alert"></span></div>
+    </form>
+    <p class="small" style="margin-top:14px">Chaque parent a son propre code, sur son ordinateur. Il sépare simplement l'espace élève de l'espace parent.</p>
+  </div>
+  <div id="pDash" class="hide">
+    <div class="sheet">
+      <h2 id="pTitle">Suivi</h2>
+      <p class="lead">Les 7 derniers jours, dans les deux foyers</p>
+      <div class="kpis" id="kpis"></div>
+      <div id="yearHot"></div>
+    </div>
+    <div class="sheet">
+      <h3 style="margin-top:0">Progression par matière</h3>
+      <div class="legend"><span><i class="s-ok"></i>Acquis</span><span><i class="s-mid"></i>En cours</span><span><i class="s-todo"></i>À revoir</span><span><i class="s-none"></i>Pas encore vu</span></div>
+      <div class="bars" id="pBars"></div>
+      <h3>Proposer des notions pour la semaine</h3>
+      <p class="small">Les notions proposées apparaissent sur l'accueil de l'élève, dans les deux foyers. Le taux indique les bonnes réponses aux derniers quiz.</p>
+      <div class="clist" id="pList"></div>
+    </div>
+    <div class="sheet">
+      <h3 style="margin-top:0">Journal des séances</h3>
+      <div id="pLog"></div>
+      <h3>Erreurs signalées</h3>
+      <p class="small">Quand l'élève pense que l'IA s'est trompée, c'est noté ici. À vérifier ensemble.</p>
+      <div id="pRep"></div>
+    </div>
+    <div class="sheet">
+      <h3 style="margin-top:0">Année scolaire</h3>
+      <div id="pYear"></div>
+      <h3>Bilans</h3>
+      <div id="pBilans"></div>
+    </div>
+    <div class="sheet">
+      <h3 style="margin-top:0">Cet ordinateur</h3>
+      <p class="small">Le raccourci ouvre l'app d'un double-clic, même si le navigateur a été vidé. Garde-le pour cet ordinateur : il contient le lien personnel de ce foyer.</p>
+      <div class="row"><button class="btn ghost" id="pShortcut" type="button">Télécharger le raccourci pour le bureau</button><button class="btn ghost" id="pCopy" type="button">Copier le lien</button><span class="small" id="pCopyMsg" role="status"></span></div>
+      <h3>Réglages</h3>
+      <label class="f" for="pName">Prénom de l'élève</label>
+      <div class="row"><input type="text" id="pName" maxlength="30" style="max-width:260px"><button class="btn ghost" id="pNameOk" type="button">Enregistrer</button></div>
+      <label class="f" for="pNew">Nouveau code parent (pour ce foyer)</label>
+      <div class="row"><input type="password" id="pNew" inputmode="numeric" maxlength="8" style="max-width:160px" autocomplete="off"><button class="btn ghost" id="pNewOk" type="button">Changer le code</button><span class="small" id="pNewMsg" role="status"></span></div>
+      <div class="row" style="margin-top:16px"><button class="btn ghost" id="pLockBtn" type="button">Verrouiller l'espace parent</button></div>
+      <p class="small" style="margin-top:16px" id="pSources"></p>
+      <p class="small" id="pVersion"></p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<style>
+#bilanPrint{display:none;font:14px/1.5 Nunito,sans-serif;color:#000;background:#fff;padding:10mm}
+#bilanPrint h1{font:700 26px/1.1 "Baloo 2",sans-serif;margin:0 0 4px}
+#bilanPrint h2{font:700 18px/1.2 "Baloo 2",sans-serif;margin:16px 0 6px}
+#bilanPrint table{font-size:12px}
+#bilanPrint .dot{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+</style>
+<div id="bilanPrint"></div>
+
+<script src="/ref/5e.js"></script>
+<script>
+{
+/* ---------- Lien du foyer ---------- */
+let KEY="";
+{
+  const u=new URL(location.href),k=u.searchParams.get("k");
+  try{if(k)localStorage.setItem("carnet.key",k);KEY=k||localStorage.getItem("carnet.key")||""}catch(_){KEY=k||""}
+  if(k){u.searchParams.delete("k");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}
+}
+const api=(path,opts={})=>fetch(path,{...opts,headers:{"Content-Type":"application/json","x-carnet-key":KEY}});
+
+/* ---------- État ---------- */
+const CLASSES=["6e","5e","4e","3e"];
+const S={profil:{prenom:"",pins:[],codes:{}},parcours:[],kv:{},maitrise:{},sessions:[],signalements:[]};
+let REF=[],COMP={},CUR=null,PARENT="",loaded=false,parentOpen=false;
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const banner=t=>{const b=$("#banner");b.textContent=t;b.classList.toggle("hide",!t)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const cap=s=>s?s[0].toUpperCase()+s.slice(1):"";
+const mkey=p=>"maitrise:"+p.classe+":"+p.annee;
+
+function veil(title,text,mode){
+  $("#veil").classList.remove("hide");$("#veilTitle").textContent=title;$("#veilText").textContent=text||"";
+  const ic=$("#veilIcon");ic.className=mode==="done"?"done":mode==="none"?"hide":"spin";
+  ic.innerHTML=mode==="done"?'<svg width="34" height="34" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>':"";
+}
+const unveil=()=>$("#veil").classList.add("hide");
+
+function buildComp(classe){
+  const R=window.REFS[classe];const out={};
+  if(R)R.matieres.forEach(m=>m.themes.forEach(t=>t.c.forEach(([id,nom,notions])=>{out[id]={id,nom,notions,mat:m.id,matNom:m.nom,theme:t.nom}})));
+  return out;
+}
+function setYear(){
+  CUR=S.parcours[S.parcours.length-1];
+  const R=window.REFS[CUR.classe]||window.REFS["5e"];
+  REF=R.matieres;COMP=buildComp(R.classe);
+  S.maitrise=JSON.parse(JSON.stringify(S.kv[mkey(CUR)]||{}));
+  $("#brandTxt").textContent="Mon carnet de "+CUR.classe;document.title="Mon carnet de "+CUR.classe;
+}
+
+/* ---------- Sauvegarde ---------- */
+const chains={};
+function save(k,v){
+  S.kv[k]=v;
+  if(!loaded)return;
+  chains[k]=(chains[k]||Promise.resolve()).then(()=>api("/api/data",{method:"POST",body:JSON.stringify({op:"set",k,v})})).then(r=>{if(!r.ok)throw 0;banner("")}).catch(()=>banner("La sauvegarde n'a pas fonctionné. Vérifie la connexion internet."));
+}
+const saveProfil=()=>save("profil",S.profil);
+const saveMaitrise=()=>save(mkey(CUR),S.maitrise);
+const saveParcours=()=>save("parcours",S.parcours);
+function sendEvent(kind,data){if(loaded)api("/api/data",{method:"POST",body:JSON.stringify({op:"event",kind,data})}).catch(()=>{})}
+
+async function loadData(){
+  const r=await api("/api/data");
+  if(r.status===401)return"key";
+  if(!r.ok)throw new Error("data");
+  const d=await r.json();
+  PARENT=d.parent;S.kv=d.kv||{};
+  S.profil=Object.assign({prenom:"",pins:[],codes:{}},S.kv.profil||{});
+  S.profil.codes=S.profil.codes||{};
+  S.parcours=Array.isArray(S.kv.parcours)&&S.kv.parcours.length?S.kv.parcours:[{classe:"5e",annee:"2026-2027"}];
+  S.sessions=d.sessions||[];S.signalements=d.signalements||[];
+  setYear();loaded=true;return"ok";
+}
+
+/* ---------- Maîtrise ---------- */
+function status(id,M=S.maitrise){
+  const m=M[id];if(!m)return"none";
+  const h=m.h||[];if(!h.length)return m.vu?"mid":"none";
+  const r=h.reduce((a,b)=>a+b,0)/h.length;
+  if(h.length>=4&&r>=.8)return"ok";
+  if(r<.5)return"todo";
+  return"mid";
+}
+const STAT={ok:"Acquis",mid:"En cours",todo:"À revoir",none:"Pas encore vu"};
+function rate(id,M=S.maitrise){const h=(M[id]||{}).h||[];return h.length?Math.round(100*h.reduce((a,b)=>a+b,0)/h.length):null}
+function markVu(id){if(!COMP[id])return;const m=S.maitrise[id]||{h:[]};m.vu=Date.now();S.maitrise[id]=m;saveMaitrise()}
+function recordAnswer(id,ok){if(!COMP[id])return;const m=S.maitrise[id]||{h:[]};m.h=[...(m.h||[]),ok?1:0].slice(-8);m.last=Date.now();m.vu=m.vu||Date.now();S.maitrise[id]=m}
+function suggestions(mat){
+  const ids=Object.keys(COMP).filter(id=>!mat||COMP[id].mat===mat);
+  const todo=ids.filter(id=>status(id)==="todo");
+  const stale=ids.filter(id=>status(id)==="ok"&&Date.now()-(S.maitrise[id].last||0)>14*864e5);
+  const mid=ids.filter(id=>status(id)==="mid");
+  return [...todo,...stale,...mid];
+}
+
+/* ---------- Séances ---------- */
+let cur=null,pendingUpdate=false;
+function startSession(mode,mat,comp){endSession();cur={id:uid(),mode,mat,comp:comp||"",t:Date.now(),n:0,score:null,total:null,classe:CUR.classe,annee:CUR.annee}}
+function endSession(){
+  const c=cur;cur=null;
+  if(c&&c.n){c.duree=Math.max(1,Math.round((Date.now()-c.t)/60000));c.parent=PARENT;S.sessions.unshift(c);sendEvent("session",c)}
+  if(pendingUpdate)doUpdate();
+}
+
+/* ---------- Mise en forme ---------- */
+function fmt(t){
+  const lines=esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").split("\n");
+  let out="",inList=false;
+  for(const l of lines){
+    const m=l.match(/^\s*[-•]\s+(.*)/);
+    if(m){if(!inList){out+="<ul>";inList=true}out+="<li>"+m[1]+"</li>"}
+    else{if(inList){out+="</ul>";inList=false}out+=l?l+"<br>":"<br>"}
+  }
+  if(inList)out+="</ul>";
+  return out.replace(/(<br>){3,}/g,"<br><br>");
+}
+function errMsg(e){
+  if(e&&e.code==="rate_limited")return"J'ai reçu beaucoup de demandes. Attends une minute et réessaie.";
+  if(e&&e.code==="auth")return"Ce lien n'est plus valide. Demande à tes parents.";
+  return"Oups, je n'ai pas pu répondre. Vérifie internet et réessaie.";
+}
+
+/* ---------- Claude (via le serveur) ---------- */
+function aiError(r){const e=new Error("ai");e.code=r.status===429?"rate_limited":r.status===401?"auth":"err";return e}
+async function aiStream(system,messages,images,onText){
+  const r=await api("/api/ai",{method:"POST",body:JSON.stringify({kind:"chat",system,messages,images})});
+  if(!r.ok||!r.body)throw aiError(r);
+  const rd=r.body.getReader(),dec=new TextDecoder();let t="";
+  for(;;){const {done,value}=await rd.read();if(done)break;t+=dec.decode(value,{stream:true});onText(t)}
+  return t;
+}
+async function aiJson(system,prompt){
+  const r=await api("/api/ai",{method:"POST",body:JSON.stringify({kind:"json",system,messages:[{role:"user",content:prompt}]})});
+  if(!r.ok)throw aiError(r);
+  const {text}=await r.json();const a=text.indexOf("{"),b=text.lastIndexOf("}");
+  return JSON.parse(text.slice(a,b+1));
+}
+
+/* ---------- Consignes ---------- */
+function refText(mat){
+  const m=REF.find(x=>x.id===mat);if(!m)return"";
+  return m.nom+" en "+CUR.classe+" :\n"+m.themes.map(t=>"- "+t.nom+" : "+t.c.map(c=>c[1]+" ("+c[2]+")").join(" ; ")).join("\n");
+}
+function base(mat){
+  const p=S.profil.prenom||"l'élève",R=window.REFS[CUR.classe];
+  return `Tu es le tuteur de ${p}, élève de ${CUR.classe} dans un collège en France (année ${CUR.annee}). Programmes de référence : ${R?R.sources:""}
+Règles :
+- Tutoie, phrases courtes, ton chaleureux et encourageant, sans infantiliser.
+- Reste au niveau ${CUR.classe} : n'utilise que des notions de ${CUR.classe} ou des classes précédentes (programme ci-dessous). Si une question dépasse le programme, dis-le simplement.
+- En histoire-géographie, situe toujours dans le temps (siècle, date repère) et dans l'espace (où, sur quelle carte), raconte avec des exemples concrets et des personnages, et aide à retenir l'essentiel en 3 ou 4 idées clés.
+- Texte simple : pas de LaTeX, pas de tableau. Fractions avec /, puissances avec ² et ³, multiplication avec ×. Tu peux utiliser **gras** et des listes à tirets.
+- Vérifie chaque calcul deux fois avant de l'écrire.
+- Si l'élève parle d'autre chose que l'école, ramène-la gentiment vers son travail. Si elle semble triste, inquiète ou en difficulté, réponds avec douceur et encourage-la à en parler à ses parents ou à un adulte de confiance.
+
+Programme de référence :
+${refText(mat)}`;
+}
+const MODE={
+  comprendre:c=>`Mode « Comprendre une notion ». Notion choisie : ${c.nom} (${c.notions}).${c.ancienne?" C'est une notion de l'année précédente à consolider : fais le lien avec ce qu'elle apprend cette année.":""}
+Explique-la ainsi : l'idée en 2 ou 3 phrases, un exemple concret de la vie courante ou d'exercice, la règle ou méthode à retenir en une ligne, puis termine par UNE petite question pour vérifier qu'elle a compris. Ensuite, corrige ses réponses avec bienveillance et réponds à ses questions. Reste court : 150 mots maximum par message.`,
+  devoirs:c=>`Mode « Aide aux devoirs »${c?" (chapitre probable : "+c.nom+")":""}.
+- Ne donne JAMAIS directement la réponse finale ni la rédaction à sa place.
+- Reformule la consigne, demande ce qu'elle a déjà essayé, puis donne UN seul indice à la fois et termine par une question.
+- Valide chaque étape juste, explique gentiment chaque erreur.
+- Si elle écrit exactement « Je veux la correction », montre la démarche complète pas à pas pour CET exercice, puis propose un exercice semblable à faire seule.
+- Pour un texte à écrire, ne rédige jamais à sa place : aide à trouver des idées et un plan, puis commente ce qu'elle écrit.
+- Si une photo est jointe, commence par recopier l'énoncé tel que tu le lis et demande-lui de confirmer.
+- 120 mots maximum par message.`
+};
+
+/* ---------- Barre de symboles ---------- */
+const KEYS=["²","³","×","÷","−","/","(",")","°","≠","≈","≤","≥"];
+function insertAt(ta,s){const a=ta.selectionStart??ta.value.length,b=ta.selectionEnd??a;ta.value=ta.value.slice(0,a)+s+ta.value.slice(b);ta.selectionStart=ta.selectionEnd=a+s.length;ta.focus()}
+function fillKeys(el,ta){el.innerHTML=KEYS.map(k=>`<button type="button" data-k="${esc(k)}" aria-label="Insérer ${esc(k)}">${esc(k)}</button>`).join("");el.onclick=e=>{const b=e.target.closest("[data-k]");if(b)insertAt(ta,b.dataset.k)}}
+
+/* ---------- Conversation ---------- */
+function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg}){
+  root.innerHTML="";root.classList.remove("hide");
+  const msgs=document.createElement("div");msgs.className="msgs";
+  const keys=document.createElement("div");keys.className="keys";
+  const form=document.createElement("form");form.className="compose";
+  form.innerHTML='<label class="hide" for="cin">Ta réponse</label><textarea id="cin" placeholder="Écris ta réponse ou ta question… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"></textarea><button class="btn" type="submit">Envoyer</button>';
+  const tools=document.createElement("div");tools.className="tools";
+  root.append(msgs,keys,form,tools);
+  const ta=form.querySelector("textarea");fillKeys(keys,ta);
+  const hist=[];let busy=false,userCount=0;
+  function bubble(role,html){const d=document.createElement("div");d.className="msg "+(role==="user"?"u":"a");d.innerHTML=html;msgs.append(d);d.scrollIntoView({block:"nearest",behavior:"smooth"});return d}
+  function addReport(d,text){
+    const b=document.createElement("button");b.type="button";b.className="rep";b.textContent="Signaler une erreur";
+    b.onclick=()=>{report(mode,mat,comp,text);b.replaceWith(Object.assign(document.createElement("span"),{className:"small",textContent:" Merci, c'est noté pour tes parents."}))};
+    d.append(document.createElement("br"),b);
+  }
+  async function ask(){
+    busy=true;form.querySelector("button").disabled=true;
+    const d=bubble("assistant","<span class='small'>Je réfléchis…</span>");
+    try{
+      const text=await aiStream(system,hist,images,t=>{d.innerHTML=fmt(t)});
+      hist.push({role:"assistant",content:text});d.innerHTML=fmt(text);addReport(d,text);
+    }catch(e){d.innerHTML=esc(errMsg(e));hist.pop();userCount--}
+    finally{busy=false;form.querySelector("button").disabled=false;ta.focus()}
+  }
+  function send(text,shown){
+    if(busy||!text.trim())return;
+    userCount++;if(cur)cur.n++;
+    bubble("user",esc(shown??text).replace(/\n/g,"<br>"));
+    hist.push({role:"user",content:text});
+    if(onUserMsg)onUserMsg(userCount);
+    ask();
+  }
+  form.onsubmit=e=>{e.preventDefault();const t=ta.value;ta.value="";send(t)};
+  ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+  return{send,tools,showImage(url){bubble("user",'<img alt="Photo de l\'exercice" src="'+url+'">')}};
+}
+function report(mode,mat,comp,text){
+  const r={id:uid(),t:Date.now(),mode,mat:mat||"",comp:comp||"",extrait:String(text).slice(0,700),classe:CUR.classe,parent:PARENT};
+  S.signalements.unshift(r);sendEvent("signalement",r);
+}
+
+/* ---------- Navigation ---------- */
+let view="accueil";
+function go(v){
+  if(v!==view)endSession();
+  view=v;
+  document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  ["accueil","apprendre","devoirs","reviser","parent"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));
+  if(v==="accueil")renderHome();
+  if(v==="parent")renderParent();
+  window.scrollTo({top:0});
+}
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>go(b.dataset.v));
+document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
+
+/* ---------- Accueil ---------- */
+let openCell="";
+function compBtn(id,extra){return `<button type="button" data-comp="${id}"><span>${esc(COMP[id].nom)}</span><small>${esc(extra||COMP[id].matNom)}</small></button>`}
+function renderHome(){
+  const p=S.profil.prenom;
+  $("#hello").textContent=p?"Bonjour "+p+" !":"Bonjour !";
+  $("#who").textContent=(p?p+" · ":"")+CUR.classe+(PARENT?" · chez "+cap(PARENT):"");
+  $("#nameBox").classList.toggle("hide",!!p||!loaded);
+  const pins=(S.profil.pins||[]).filter(id=>COMP[id]);
+  $("#pins").classList.toggle("hide",!pins.length);
+  $("#pinList").innerHTML=pins.map(id=>compBtn(id,STAT[status(id)])).join("");
+  const conso=(CUR.aConsolider||[]);
+  $("#consoBox").classList.toggle("hide",!conso.length);
+  $("#consoTitle").textContent="À consolider (de "+(CUR.depuis||"l'an dernier")+")";
+  $("#conso").innerHTML=conso.map((c,i)=>`<button type="button" data-conso="${i}"><span>${esc(c.nom)}</span><small>${esc(c.mat)}</small></button>`).join("");
+  const sug=suggestions().filter(id=>!pins.includes(id)).slice(0,5);
+  $("#revoirBox").classList.toggle("hide",!sug.length);
+  $("#revoir").innerHTML=sug.map(id=>compBtn(id,STAT[status(id)])).join("");
+  $("#emptySide").classList.toggle("hide",!!(pins.length||conso.length||sug.length));
+  $("#map").innerHTML=REF.map(m=>`<div class="subj"><h3>${esc(m.nom)}</h3>${m.themes.map(t=>`<div class="th"><span>${esc(t.nom)}</span><div class="cells">${t.c.map(([id,nom])=>`<button type="button" class="cell s-${status(id)}${(S.profil.pins||[]).includes(id)?" pin":""}" data-cell="${id}" aria-expanded="${openCell===id}" aria-label="${esc(nom)} : ${STAT[status(id)]}" title="${esc(nom)}"></button>`).join("")}</div></div>`).join("")}</div>`).join("");
+  renderFiche();
+}
+function renderFiche(){
+  const f=$("#fiche");
+  if(!openCell||!COMP[openCell]){f.classList.add("hide");return}
+  const c=COMP[openCell],r=rate(openCell);
+  f.classList.remove("hide");
+  f.innerHTML=`<h3>${esc(c.nom)}</h3><p class="small">${esc(c.matNom)} · ${esc(c.theme)} · <span class="dot s-${status(c.id)}"></span>${STAT[status(c.id)]}${r!==null?" · "+r+" % de bonnes réponses":""}</p><p>À savoir : ${esc(c.notions)}.</p><div class="row"><button class="btn" type="button" data-learn="${c.id}">Comprendre</button><button class="btn ghost" type="button" data-quiz="${c.id}">Faire un quiz</button></div>`;
+}
+$("#v-accueil").addEventListener("click",e=>{
+  const cell=e.target.closest("[data-cell]");
+  if(cell){openCell=openCell===cell.dataset.cell?"":cell.dataset.cell;renderHome();if(openCell)$("#fiche").scrollIntoView({block:"nearest",behavior:"smooth"});return}
+  const cb=e.target.closest("[data-comp]");
+  if(cb){openCell=cb.dataset.comp;renderHome();$("#fiche").scrollIntoView({block:"nearest",behavior:"smooth"});return}
+  const cs=e.target.closest("[data-conso]");
+  if(cs){const x=CUR.aConsolider[+cs.dataset.conso];const m=REF.find(mm=>mm.nom===x.mat)||REF[0];go("apprendre");startLearn({id:"",nom:x.nom,notions:x.notions,mat:m.id,matNom:x.mat,theme:"À consolider",ancienne:true});return}
+  const l=e.target.closest("[data-learn]");if(l){go("apprendre");startLearn(l.dataset.learn);return}
+  const q=e.target.closest("[data-quiz]");if(q){go("reviser");rvMat=COMP[q.dataset.quiz].mat;rvSel=[q.dataset.quiz];renderRv()}
+});
+$("#nameOk").onclick=()=>{const v=$("#nameIn").value.trim();if(!v)return;S.profil.prenom=v;saveProfil();renderHome()};
+
+/* ---------- Sélecteur de notions ---------- */
+function matChips(el,curMat,onPick){
+  el.innerHTML=REF.map(m=>`<button type="button" class="chip" aria-pressed="${m.id===curMat}" data-m="${m.id}">${esc(m.nom)}</button>`).join("");
+  el.onclick=e=>{const b=e.target.closest("[data-m]");if(b)onPick(b.dataset.m)};
+}
+function picker(el,mat,selected,onPick){
+  const m=REF.find(x=>x.id===mat)||REF[0];
+  el.innerHTML=m.themes.map(t=>`<div class="grp"><b>${esc(t.nom)}</b><div class="row">${t.c.map(([id,nom])=>`<button type="button" class="chip" aria-pressed="${selected.includes(id)}" data-c="${id}"><span class="dot s-${status(id)}"></span>${esc(nom)}</button>`).join("")}</div></div>`).join("");
+  el.onclick=e=>{const b=e.target.closest("[data-c]");if(b)onPick(b.dataset.c)};
+}
+
+/* ---------- Comprendre ---------- */
+let apMat="";
+function renderAp(){
+  if(!REF.find(m=>m.id===apMat))apMat=REF[0].id;
+  matChips($("#apMat"),apMat,m=>{apMat=m;renderAp()});
+  picker($("#apPick"),apMat,[],id=>startLearn(id));
+  $("#apMat").classList.remove("hide");$("#apPick").classList.remove("hide");$("#apChat").classList.add("hide");
+}
+function startLearn(x){
+  const c=typeof x==="string"?COMP[x]:x;if(!c)return;
+  apMat=c.mat;
+  $("#apMat").classList.add("hide");$("#apPick").classList.add("hide");
+  const root=$("#apChat");
+  startSession("comprendre",c.mat,c.id);if(c.id)markVu(c.id);
+  const ch=makeChat(root,{mode:"comprendre",mat:c.mat,comp:c.id,system:base(c.mat)+"\n\n"+MODE.comprendre(c)});
+  const head=document.createElement("div");head.className="chatHead";
+  head.innerHTML=`<div><b>${esc(c.nom)}</b><div class="small">${esc(c.matNom)} · ${esc(c.theme)}</div></div>`;
+  const back=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Choisir une autre notion"});
+  back.onclick=()=>{endSession();renderAp()};head.append(back);root.prepend(head);
+  ch.send("Explique-moi cette notion : "+c.nom+".","Explique-moi : "+c.nom);
+  const ex=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Un autre exemple"});
+  ex.onclick=()=>ch.send("Tu peux me donner un autre exemple, plus simple ?");
+  ch.tools.append(ex);
+  if(c.id){
+    const qz=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Je veux m'entraîner (quiz)"});
+    qz.onclick=()=>{go("reviser");rvMat=c.mat;rvSel=[c.id];renderRv()};ch.tools.append(qz);
+  }
+}
+
+/* ---------- Devoirs ---------- */
+let dvImg=null,dvUrl="";
+function fillDv(){
+  $("#dvMat").innerHTML=REF.map(m=>`<option value="${m.id}">${esc(m.nom)}</option>`).join("");
+  fillDvComp();
+}
+function fillDvComp(){
+  const m=REF.find(x=>x.id===$("#dvMat").value)||REF[0];
+  $("#dvComp").innerHTML='<option value="">Je ne sais pas</option>'+m.themes.map(t=>`<optgroup label="${esc(t.nom)}">${t.c.map(([id,nom])=>`<option value="${id}">${esc(nom)}</option>`).join("")}</optgroup>`).join("");
+}
+$("#dvMat").onchange=fillDvComp;
+fillKeys($(".keys[data-for=dvTxt]"),$("#dvTxt"));
+async function shrink(file){
+  const bmp=await createImageBitmap(file);const k=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const cv=document.createElement("canvas");cv.width=Math.round(bmp.width*k);cv.height=Math.round(bmp.height*k);
+  const g=cv.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,cv.width,cv.height);g.drawImage(bmp,0,0,cv.width,cv.height);
+  return await new Promise(r=>cv.toBlob(b=>r(b),"image/jpeg",.85));
+}
+async function setDvImage(f){
+  if(!f||!f.type.startsWith("image/"))return;
+  try{dvImg=await shrink(f)}catch(_){dvImg=null;banner("Je n'arrive pas à lire cette image. Essaie une photo en JPEG ou PNG.");return}
+  if(dvUrl)URL.revokeObjectURL(dvUrl);
+  dvUrl=URL.createObjectURL(dvImg);$("#dvPrev").src=dvUrl;$("#dvPrev").classList.remove("hide");$("#dvClear").classList.remove("hide");
+}
+function clearDvImage(){dvImg=null;$("#dvPhoto").value="";$("#dvPrev").classList.add("hide");$("#dvClear").classList.add("hide")}
+$("#dvPhoto").onchange=e=>setDvImage(e.target.files[0]);
+$("#dvClear").onclick=clearDvImage;
+const drop=$("#dvDrop");
+["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>setDvImage([...(e.dataTransfer?.files||[])][0]));
+document.addEventListener("paste",e=>{
+  if(view!=="devoirs"||$("#dvForm").classList.contains("hide"))return;
+  const f=[...(e.clipboardData?.files||[])].find(x=>x.type.startsWith("image/"));
+  if(f){e.preventDefault();setDvImage(f)}
+});
+const toB64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(",")[1]);r.onerror=ko;r.readAsDataURL(b)});
+$("#dvForm").onsubmit=async e=>{
+  e.preventDefault();
+  const txt=$("#dvTxt").value.trim();
+  if(!txt&&!dvImg){$("#dvTxt").focus();return}
+  const mat=$("#dvMat").value,compId=$("#dvComp").value,c=compId?COMP[compId]:null;
+  const images=dvImg?[await toB64(dvImg)]:null;
+  if(compId)markVu(compId);
+  startSession("devoirs",mat,compId);
+  $("#dvForm").classList.add("hide");
+  const root=$("#dvChat");let corr;
+  const ch=makeChat(root,{mode:"devoirs",mat,comp:compId,system:base(mat)+"\n\n"+MODE.devoirs(c),images,onUserMsg:n=>{if(corr)corr.disabled=n<3}});
+  const head=document.createElement("div");head.className="chatHead";
+  head.innerHTML=`<div><b>Exercice de ${esc(REF.find(m=>m.id===mat).nom.toLowerCase())}</b>${c?`<div class="small">${esc(c.nom)}</div>`:""}</div>`;
+  const fin=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Terminer"});
+  fin.onclick=()=>{endSession();root.classList.add("hide");root.innerHTML="";$("#dvForm").reset();clearDvImage();fillDvComp();$("#dvForm").classList.remove("hide")};
+  head.append(fin);root.prepend(head);
+  if(dvImg)ch.showImage(dvUrl);
+  ch.send((dvImg?"Voici mon exercice en photo."+(txt?" Consigne : ":""):"Voici mon exercice : ")+txt,txt||"Voici mon exercice.");
+  const hint=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Un indice"});
+  hint.onclick=()=>ch.send("Je bloque, tu peux me donner un indice ?");
+  corr=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Je veux la correction",disabled:true,title:"Disponible après 3 essais"});
+  corr.onclick=()=>ch.send("Je veux la correction");
+  ch.tools.append(hint,corr);
+};
+
+/* ---------- Réviser ---------- */
+let rvMat="",rvSel=[];
+function renderRv(){
+  if(!REF.find(m=>m.id===rvMat))rvMat=REF[0].id;
+  $("#rvSetup").classList.remove("hide");$("#rvRun").classList.add("hide");
+  matChips($("#rvMat"),rvMat,m=>{if(m!==rvMat){rvMat=m;rvSel=[]}renderRv()});
+  rvSel=rvSel.filter(id=>COMP[id]&&COMP[id].mat===rvMat);
+  picker($("#rvPick"),rvMat,rvSel,id=>{rvSel=rvSel.includes(id)?rvSel.filter(x=>x!==id):rvSel.length<4?[...rvSel,id]:rvSel;renderRv()});
+  $("#rvCount").textContent=rvSel.length?rvSel.length+" notion"+(rvSel.length>1?"s":"")+" choisie"+(rvSel.length>1?"s":"")+" (4 maximum)":"";
+  $("#rvQuick").disabled=$("#rvExam").disabled=!rvSel.length;
+}
+$("#rvAuto").onclick=()=>{
+  let s=suggestions(rvMat).slice(0,3);
+  if(!s.length)s=Object.keys(COMP).filter(id=>COMP[id].mat===rvMat&&status(id)==="none").slice(0,2);
+  rvSel=s;renderRv();
+};
+$("#rvQuick").onclick=()=>runQuiz(5,false);
+$("#rvExam").onclick=()=>runQuiz(10,true);
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+async function runQuiz(n,exam){
+  const ids=[...rvSel],run=$("#rvRun"),mat=rvMat;
+  $("#rvSetup").classList.add("hide");run.classList.remove("hide");
+  run.innerHTML=`<h2>${exam?"Contrôle blanc":"Quiz rapide"}</h2><p class="lead">Je prépare tes questions…</p><div class="qbar"><i style="width:8%"></i></div>`;
+  const list=ids.map(id=>`- ${id} : ${COMP[id].nom} (${COMP[id].notions})`).join("\n");
+  const prompt=`Crée ${n} questions à choix multiple pour réviser ces notions de ${CUR.classe}, réparties équitablement :
+${list}
+${exam?"Niveau contrôle : un peu plus exigeant, avec au moins 2 petits problèmes.":"Niveau entraînement : progressif, du plus simple au plus difficile."}
+Chaque question : 4 choix plausibles (les erreurs classiques des élèves font de bons choix faux), une seule bonne réponse, une explication de 2 phrases maximum qui montre la méthode. Pas de LaTeX. Refais chaque calcul pour vérifier la bonne réponse. Varie les formes (application directe, petit problème, piège classique).
+Réponds uniquement en JSON : {"questions":[{"competence":"identifiant","question":"…","choix":["…","…","…","…"],"bonne":0,"explication":"…"}]}`;
+  let qs;
+  try{
+    const r=await aiJson(base(mat),prompt);
+    qs=(r&&r.questions||[]).filter(q=>q&&typeof q.question==="string"&&Array.isArray(q.choix)&&q.choix.length===4&&Number.isInteger(q.bonne)&&q.bonne>=0&&q.bonne<4).slice(0,n);
+    if(!qs.length)throw new Error("vide");
+  }catch(e){
+    run.innerHTML=`<p>${esc(e&&e.code?errMsg(e):"Je n'ai pas réussi à préparer le quiz.")}</p><button class="btn" type="button" id="rvBack">Revenir</button>`;
+    $("#rvBack").onclick=renderRv;return;
+  }
+  qs=qs.map(q=>{const good=String(q.choix[q.bonne]);const ch=shuffle(q.choix.map(String));return{...q,competence:ids.includes(q.competence)?q.competence:ids[0],choix:ch,bonne:ch.indexOf(good)}});
+  startSession(exam?"controle":"quiz",mat,ids.join(","));
+  let i=0,score=0;const per={};
+  const show=()=>{
+    const q=qs[i];
+    run.innerHTML=`<div class="chatHead"><b>${exam?"Contrôle blanc":"Quiz rapide"} · question ${i+1} sur ${qs.length}</b><span class="small">${esc(COMP[q.competence].nom)}</span></div><div class="qbar"><i style="width:${Math.round(100*i/qs.length)}%"></i></div><p class="qq"></p><div class="opts">${q.choix.map((c,k)=>`<button type="button" class="opt" data-k="${k}"></button>`).join("")}</div><div id="qAfter"></div>`;
+    run.querySelector(".qq").textContent=q.question;
+    run.querySelectorAll(".opt").forEach((b,k)=>b.textContent=q.choix[k]);
+    run.querySelector(".opts").onclick=e=>{
+      const b=e.target.closest(".opt");if(!b||run.querySelector(".opt:disabled"))return;
+      const k=+b.dataset.k,ok=k===q.bonne;
+      run.querySelectorAll(".opt").forEach((o,j)=>{o.disabled=true;if(j===q.bonne)o.classList.add("good");else if(j===k)o.classList.add("bad")});
+      if(ok)score++;
+      per[q.competence]=per[q.competence]||[0,0];per[q.competence][1]++;if(ok)per[q.competence][0]++;
+      recordAnswer(q.competence,ok);if(cur)cur.n++;
+      const af=run.querySelector("#qAfter");
+      af.innerHTML=`<div class="expl"><b>${ok?"Bravo !":"Pas tout à fait."}</b> <span></span></div><div class="row" style="margin-top:12px"><button class="btn" type="button" id="qNext">${i+1<qs.length?"Question suivante":"Voir mon score"}</button><button class="btn ghost" type="button" id="qRep">Signaler une erreur</button></div>`;
+      af.querySelector(".expl span").textContent=q.explication||"";
+      af.querySelector("#qNext").onclick=()=>{i++;i<qs.length?show():finish()};
+      af.querySelector("#qRep").onclick=ev=>{report(exam?"controle":"quiz",mat,q.competence,q.question+"\nRéponse proposée : "+q.choix[q.bonne]+"\n"+(q.explication||""));ev.target.replaceWith(Object.assign(document.createElement("span"),{className:"small",textContent:"Merci, c'est noté pour tes parents."}))};
+      af.querySelector("#qNext").focus();
+    };
+  };
+  const finish=()=>{
+    saveMaitrise();
+    if(cur){cur.score=score;cur.total=qs.length}
+    endSession();
+    const pct=score/qs.length;
+    run.innerHTML=`<h2>${pct>=.8?"Excellent travail !":pct>=.5?"C'est bien parti !":"On continue ensemble !"}</h2><p class="score">${score}/${qs.length}</p><div class="res">${Object.entries(per).map(([id,[a,b]])=>`<div><span>${esc(COMP[id].nom)}</span><b>${a}/${b}</b></div>`).join("")}</div><div class="row"><button class="btn" type="button" id="qAgain">Refaire un quiz</button>${pct<.8?`<button class="btn ghost" type="button" id="qLearn">Revoir la notion la plus difficile</button>`:""}<button class="btn ghost" type="button" id="qHome">Voir ma carte</button></div>`;
+    $("#qAgain").onclick=renderRv;$("#qHome").onclick=()=>go("accueil");
+    const worst=Object.entries(per).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1])[0];
+    if($("#qLearn"))$("#qLearn").onclick=()=>{go("apprendre");startLearn(worst[0])};
+  };
+  show();
+}
+
+/* ---------- Espace parent ---------- */
+async function hash(pin){
+  const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("carnet:"+PARENT+":"+pin));
+  return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc"};
+function counts(R,M){const n={ok:0,mid:0,todo:0,none:0,total:0};R.matieres.forEach(m=>m.themes.forEach(t=>t.c.forEach(([id])=>{n[status(id,M)]++;n.total++})));return n}
+function renderParent(){
+  const has=!!S.profil.codes[PARENT];
+  $("#pLock").classList.toggle("hide",parentOpen);$("#pDash").classList.toggle("hide",!parentOpen);
+  $("#pLockTitle").textContent="Espace parent"+(PARENT?" · "+cap(PARENT):"");
+  $("#pLockTxt").textContent=has?"Entre ton code parent pour voir le suivi.":"Première visite sur cet espace : choisis ton code parent (4 chiffres ou plus). Il sera demandé ensuite.";
+  $("#pForm button").textContent=has?"Ouvrir":"Créer mon code";
+  if(!parentOpen)return;
+  const p=S.profil.prenom||"l'élève";
+  $("#pTitle").textContent="Suivi de "+p+" · "+CUR.classe;
+  const wk=S.sessions.filter(s=>Date.now()-s.t<7*864e5);
+  const mins=wk.reduce((a,s)=>a+(s.duree||0),0);
+  const qa=wk.filter(s=>s.total),ok=qa.reduce((a,s)=>a+s.score,0),tot=qa.reduce((a,s)=>a+s.total,0);
+  const days=new Set(wk.map(s=>new Date(s.t).toDateString())).size;
+  $("#kpis").innerHTML=[[mins+" min","de travail"],[wk.length,"séance"+(wk.length>1?"s":"")],[days+" j","avec au moins une séance"],[tot?Math.round(100*ok/tot)+" %":"–",tot?"de bonnes réponses ("+tot+" questions)":"aucun quiz"]].map(([a,b])=>`<div class="kpi"><b>${a}</b><span>${b}</span></div>`).join("");
+  $("#pBars").innerHTML=REF.map(m=>{
+    const ids=m.themes.flatMap(t=>t.c.map(c=>c[0]));const n={ok:0,mid:0,todo:0,none:0};ids.forEach(id=>n[status(id)]++);
+    return `<div><div class="row" style="justify-content:space-between"><b>${esc(m.nom)}</b><span class="small">${n.ok} acquises · ${n.mid} en cours · ${n.todo} à revoir · ${n.none} pas vues</span></div><div class="bar" role="img" aria-label="${esc(m.nom)} : ${n.ok} acquises sur ${ids.length}">${["ok","mid","todo"].map(k=>`<i class="s-${k}" style="width:${100*n[k]/ids.length}%"></i>`).join("")}</div></div>`;
+  }).join("");
+  const pins=S.profil.pins||[];
+  $("#pList").innerHTML=REF.map(m=>`<h3>${esc(m.nom)}</h3>`+m.themes.map(t=>t.c.map(([id,nom])=>{const r=rate(id);return `<div class="th"><div class="lab"><span class="dot s-${status(id)}"></span><span>${esc(nom)}<br><span class="small">${esc(t.nom)} · ${STAT[status(id)]}${r!==null?" · "+r+" %":""}</span></span></div><button type="button" class="star" data-pin="${id}" aria-pressed="${pins.includes(id)}">${pins.includes(id)?"Proposée":"Proposer"}</button></div>`}).join("")).join("")).join("");
+  const what=s=>{const C=s.classe&&s.classe!==CUR.classe?buildComp(s.classe):COMP;const ids=String(s.comp||"").split(",").filter(id=>C[id]);const m=REF.find(x=>x.id===s.mat);return ids.length?ids.map(id=>C[id].nom).join(", "):(m?m.nom:"")};
+  $("#pLog").innerHTML=S.sessions.length?`<table class="stack"><thead><tr><th>Date</th><th>Chez</th><th>Activité</th><th>Sur</th><th>Durée</th><th>Score</th></tr></thead><tbody>${S.sessions.slice(0,30).map(s=>`<tr><td>${esc(new Date(s.t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</td><td>${esc(cap(s.parent||""))}</td><td>${esc(MLAB[s.mode]||s.mode)}</td><td>${esc(what(s))}</td><td class="n">${esc(s.duree)} min</td><td class="n">${s.total?esc(s.score+"/"+s.total):""}</td></tr>`).join("")}</tbody></table>`:'<p class="small">Aucune séance pour l\'instant.</p>';
+  $("#pRep").innerHTML=S.signalements.length?S.signalements.slice(0,15).map(r=>`<details style="border-bottom:1px solid var(--line);padding:8px 0"><summary>${esc(new Date(r.t).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))} · ${esc(MLAB[r.mode]||r.mode)}${COMP[r.comp]?" · "+esc(COMP[r.comp].nom):""}${r.parent?" · chez "+esc(cap(r.parent)):""}</summary><p class="small" style="white-space:pre-line">${esc(r.extrait)}</p></details>`).join(""):'<p class="small">Aucune erreur signalée.</p>';
+  $("#pName").value=S.profil.prenom||"";
+  const R=window.REFS[CUR.classe];
+  $("#pSources").textContent="Référentiel "+CUR.classe+" ("+(R?R.annee:"")+") : "+(R?R.sources:"")+" Les notions sont regroupées à titre indicatif : le cahier de textes de la classe reste la référence.";
+  $("#pVersion").textContent=BOOTV?"Version de l'app : "+BOOTV:"";
+  renderYear();renderBilans();
+}
+$("#pForm").onsubmit=async e=>{
+  e.preventDefault();const v=$("#pIn").value.trim();$("#pErr").textContent="";
+  if(!/^\d{4,8}$/.test(v)){$("#pErr").textContent="4 chiffres minimum.";return}
+  if(!loaded){$("#pErr").textContent="Connexion impossible pour l'instant.";return}
+  const h=await hash(v);
+  if(!S.profil.codes[PARENT]){S.profil.codes[PARENT]=h;saveProfil()}
+  else if(h!==S.profil.codes[PARENT]){$("#pErr").textContent="Code incorrect.";return}
+  $("#pIn").value="";parentOpen=true;renderParent();
+};
+$("#pList").addEventListener("click",e=>{
+  const b=e.target.closest("[data-pin]");if(!b)return;
+  const id=b.dataset.pin,p=S.profil.pins||[];
+  S.profil.pins=p.includes(id)?p.filter(x=>x!==id):[...p,id];saveProfil();renderParent();
+});
+$("#pNameOk").onclick=()=>{S.profil.prenom=$("#pName").value.trim();saveProfil();renderParent();renderHome()};
+$("#pNewOk").onclick=async()=>{const v=$("#pNew").value.trim();if(!/^\d{4,8}$/.test(v)){$("#pNewMsg").textContent="4 chiffres minimum.";return}S.profil.codes[PARENT]=await hash(v);saveProfil();$("#pNew").value="";$("#pNewMsg").textContent="Code changé."};
+$("#pLockBtn").onclick=()=>{parentOpen=false;renderParent()};
+const myLink=()=>location.origin+"/?k="+encodeURIComponent(KEY);
+$("#pShortcut").onclick=()=>{
+  const blob=new Blob(["[InternetShortcut]\r\nURL="+myLink()+"\r\nIconFile="+location.origin+"/favicon.ico\r\nIconIndex=0\r\n"],{type:"application/octet-stream"});
+  const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:"Mon carnet.url"});
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+};
+$("#pCopy").onclick=async()=>{try{await navigator.clipboard.writeText(myLink());$("#pCopyMsg").textContent="Lien copié."}catch(_){$("#pCopyMsg").textContent=myLink()}};
+
+/* ---------- Année scolaire ---------- */
+const nextClasse=c=>{const i=CLASSES.indexOf(c);return i>=0&&i<CLASSES.length-1?CLASSES[i+1]:null};
+const nextAnnee=a=>{const y=+String(a).slice(0,4);return (y+1)+"-"+(y+2)};
+let yearConfirm="";
+function yearEnded(){const d=new Date(),endY=+String(CUR.annee).slice(5,9);return d.getFullYear()>endY||(d.getFullYear()===endY&&d.getMonth()>=6)}
+function renderYear(){
+  const nx=nextClasse(CUR.classe),ready=nx&&window.REFS[nx],na=nextAnnee(CUR.annee);
+  const hot=yearEnded();
+  const html=`<div class="yearbox${hot?" hot":""}">
+    <p style="margin-top:0"><b>Classe actuelle : ${esc(CUR.classe)} · ${esc(CUR.annee)}</b>${hot?"<br>L'année scolaire est terminée : tu peux passer à la suivante.":""}</p>
+    ${yearConfirm?`<p>Confirmer : <b>${yearConfirm==="next"?"passer en "+esc(nx):"rester en "+esc(CUR.classe)}</b> pour ${esc(na)} ? L'année en cours sera archivée et restera consultable.</p><div class="row"><button class="btn" type="button" data-year="ok">Oui, confirmer</button><button class="btn ghost" type="button" data-year="cancel">Annuler</button></div>`
+    :`<div class="row">${nx?`<button class="btn" type="button" data-year="next" ${ready?"":"disabled"}>Passer en ${esc(nx)}</button>`:""}<button class="btn ghost" type="button" data-year="stay">Rester en ${esc(CUR.classe)} (redoublement)</button></div>${nx&&!ready?`<p class="small">Le programme de ${esc(nx)} sera ajouté avant la rentrée. Le bouton s'activera tout seul.</p>`:""}`}
+  </div>`;
+  $("#pYear").innerHTML=html;
+  $("#yearHot").innerHTML=hot&&!yearConfirm?`<div class="yearbox hot"><b>Fin d'année :</b> tu peux faire passer ${esc(S.profil.prenom||"l'élève")} en classe supérieure dans la rubrique « Année scolaire » plus bas.</div>`:"";
+}
+$("#pYear").addEventListener("click",e=>{
+  const b=e.target.closest("[data-year]");if(!b)return;const a=b.dataset.year;
+  if(a==="next"||a==="stay"){yearConfirm=a;renderYear();return}
+  if(a==="cancel"){yearConfirm="";renderYear();return}
+  if(a==="ok"){
+    const nx=yearConfirm==="next"?nextClasse(CUR.classe):CUR.classe;
+    const frag=Object.keys(COMP).filter(id=>{const s=status(id);return s==="todo"||(s==="mid"&&(S.maitrise[id].h||[]).length)}).slice(0,12).map(id=>({nom:COMP[id].nom,notions:COMP[id].notions,mat:COMP[id].matNom}));
+    endSession();
+    S.parcours=[...S.parcours,{classe:nx,annee:nextAnnee(CUR.annee),depuis:CUR.classe,aConsolider:frag,debut:Date.now()}];
+    S.profil.pins=[];yearConfirm="";
+    saveParcours();saveProfil();setYear();renderAll();renderParent();
+  }
+});
+function renderBilans(){
+  $("#pBilans").innerHTML=S.parcours.map((p,i)=>{
+    const R=window.REFS[p.classe],M=S.kv[mkey(p)]||(i===S.parcours.length-1?S.maitrise:{});
+    const n=R?counts(R,M):null,ss=S.sessions.filter(s=>(s.classe||"5e")===p.classe&&(s.annee||"2026-2027")===p.annee);
+    const mins=ss.reduce((a,s)=>a+(s.duree||0),0),dur=mins<60?mins+" min":(Math.round(mins/6)/10).toString().replace(".",",")+" h";
+    return `<div class="th" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(p.classe)} · ${esc(p.annee)}</b>${i===S.parcours.length-1?" (en cours)":""}<br><span class="small">${n?n.ok+" notion"+(n.ok>1?"s":"")+" acquise"+(n.ok>1?"s":"")+" sur "+n.total+" · ":""}${dur} de travail · ${ss.length} séance${ss.length>1?"s":""}</span></div><button class="btn ghost" type="button" data-bilan="${i}">Imprimer le bilan</button></div>`;
+  }).reverse().join("");
+}
+$("#pBilans").addEventListener("click",e=>{const b=e.target.closest("[data-bilan]");if(b)printBilan(S.parcours[+b.dataset.bilan],+b.dataset.bilan===S.parcours.length-1)});
+function printBilan(p,current){
+  const R=window.REFS[p.classe];if(!R)return;
+  const M=current?S.maitrise:(S.kv[mkey(p)]||{});
+  const ss=S.sessions.filter(s=>(s.classe||"5e")===p.classe&&(s.annee||"2026-2027")===p.annee);
+  const qs=ss.filter(s=>s.total),ok=qs.reduce((a,s)=>a+s.score,0),tot=qs.reduce((a,s)=>a+s.total,0);
+  const n=counts(R,M);
+  $("#bilanPrint").innerHTML=`<h1>Bilan de ${esc(p.classe)} · ${esc(p.annee)}</h1><p>${esc(S.profil.prenom||"")} · édité le ${esc(new Date().toLocaleDateString("fr-FR"))}</p>
+  <p><b>${n.ok}</b> notions acquises, <b>${n.mid}</b> en cours, <b>${n.todo}</b> à revoir, <b>${n.none}</b> pas travaillées sur ${n.total}. ${Math.round(ss.reduce((a,s)=>a+(s.duree||0),0)/60*10)/10} h de travail en ${ss.length} séances.${tot?" Quiz : "+Math.round(100*ok/tot)+" % de bonnes réponses sur "+tot+" questions.":""}</p>
+  ${R.matieres.map(m=>`<h2>${esc(m.nom)}</h2><table><tbody>${m.themes.map(t=>t.c.map(([id,nom])=>`<tr><td>${esc(t.nom)}</td><td>${esc(nom)}</td><td><span class="dot s-${status(id,M)}"></span>${STAT[status(id,M)]}</td><td class="n">${rate(id,M)!==null?rate(id,M)+" %":""}</td></tr>`).join("")).join("")}</tbody></table>`).join("")}`;
+  window.print();
+}
+
+/* ---------- Mises à jour automatiques ---------- */
+let BOOTV=null;
+async function getV(){try{const r=await fetch("/api/version",{cache:"no-store"});return (await r.json()).v}catch(_){return null}}
+function doUpdate(){pendingUpdate=false;veil("Mise à jour en cours…","Ton carnet installe une nouvelle version. Ça ne prend que quelques secondes.");setTimeout(()=>location.reload(),1600)}
+async function checkUpdate(){
+  if(!BOOTV)return;const v=await getV();
+  if(!v||v===BOOTV)return;
+  if(cur){pendingUpdate=true;banner("Une mise à jour est prête : elle s'installera à la fin de ta séance.");return}
+  doUpdate();
+}
+setInterval(checkUpdate,15*60*1000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate()});
+
+/* ---------- Installation sur l'ordinateur ---------- */
+let deferredInstall=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;$("#installBtn").classList.remove("hide")});
+window.addEventListener("appinstalled",()=>$("#installBtn").classList.add("hide"));
+$("#installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$("#installBtn").classList.add("hide")};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
+/* ---------- Démarrage ---------- */
+function renderAll(){fillDv();renderHome();renderAp();renderRv();if(view==="parent")renderParent()}
+window.addEventListener("pagehide",endSession);
+async function boot(){
+  if(!KEY){veil("Lien incomplet","Ouvre ton carnet avec le lien ou le raccourci que tu as reçu.","none");return}
+  const vP=getV();
+  let st;
+  try{st=await loadData()}catch(_){st="err"}
+  if(st==="key"){try{localStorage.removeItem("carnet.key")}catch(_){}veil("Ce lien ne fonctionne plus","Demande le bon lien à l'autre parent ou à la personne qui a installé le carnet.","none");return}
+  if(st==="err"){S.parcours=[{classe:"5e",annee:"2026-2027"}];setYear();banner("Impossible de joindre le serveur. Vérifie la connexion internet puis relance l'app. Rien ne sera enregistré en attendant.")}
+  renderAll();
+  BOOTV=await vP;
+  let last=null;try{last=localStorage.getItem("carnet.v");if(BOOTV)localStorage.setItem("carnet.v",BOOTV)}catch(_){}
+  if(BOOTV&&last&&last!==BOOTV){veil("Mise à jour installée","Ton carnet est à jour.","done");setTimeout(unveil,1600)}
+  else unveil();
+}
+boot();
+}
+</script>
+</body>
+</html>
