@@ -1,5 +1,5 @@
 // Lecture et écriture du suivi partagé entre les deux foyers.
-import { auth, deny, noCache, body, sb } from "./_lib.js";
+import { auth, deny, noCache, body, sb, familyCount } from "./_lib.js";
 
 const KEY_OK = /^(profil|parcours|maitrise:[0-9a-z]+:\d{4}-\d{4})$/;
 const MAX_BYTES = 200_000;
@@ -32,6 +32,7 @@ export default async function handler(req, res) {
       ]);
       return res.status(200).json({
         parent,
+        foyers: familyCount(),
         kv: Object.fromEntries((kv || []).map((r) => [r.k, r.v])),
         sessions: (sessions || []).map((r) => r.data),
         signalements: (signalements || []).map((r) => r.data),

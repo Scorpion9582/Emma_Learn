@@ -1,7 +1,9 @@
 # Mon carnet
 
 Application familiale d'aide aux devoirs pour le collège, calée sur le programme de l'Éducation nationale.
-Elle sert à quatre choses : expliquer une notion, guider sur un exercice sans donner la réponse, réviser avec des quiz et des contrôles blancs, et suivre la progression par compétence. Deux espaces parents partagent le même suivi, chacun avec son propre code.
+Elle sert à quatre choses : expliquer une notion, guider sur un exercice sans donner la réponse, réviser avec des quiz et des contrôles blancs, et suivre la progression par compétence. Elle s'utilise sur téléphone, tablette ou ordinateur, en même temps, avec la même progression partout. Un second foyer peut être ajouté plus tard avec son propre lien et son propre code parent.
+
+**Garde-fou :** dans les parties écrites, chaque message de l'élève est d'abord vérifié par un modèle rapide. S'il sort du sujet en cours, il est barré, le tuteur ramène gentiment au travail, et le nombre de messages hors sujet apparaît dans le journal de l'espace parent. Si l'élève exprime de la tristesse ou un danger, le tuteur répond avec douceur et l'oriente vers un adulte de confiance ou le 119.
 
 - **Hébergement** : Vercel (gratuit, usage personnel)
 - **Données** : Supabase (gratuit, région Europe)
@@ -34,20 +36,17 @@ Elle sert à quatre choses : expliquer une notion, guider sur un exercice sans d
 | `ANTHROPIC_API_KEY` | la clé de l'étape 1 |
 | `SUPABASE_URL` | l'URL de l'étape 2 |
 | `SUPABASE_SECRET_KEY` | la clé secrète de l'étape 2 |
-| `FAMILY_KEYS` | `papa:CLÉ1,maman:CLÉ2` (les deux clés fournies, au moins 16 caractères chacune) |
+| `FAMILY_KEYS` | `maison:CLÉ` (la clé fournie, au moins 16 caractères). Pour ajouter un second foyer plus tard : `maison:CLÉ1,maman:CLÉ2` |
 
 4. Clique sur **Deploy**. Après une minute, Vercel donne l'adresse de l'app, par exemple `https://emma-learn.vercel.app`.
 
-### 4. Les liens des deux foyers
-- Lien du premier foyer : `https://ADRESSE/?k=CLÉ1`
-- Lien du second foyer : `https://ADRESSE/?k=CLÉ2`
+### 4. Installer l'app sur le téléphone et la tablette
+Le lien personnel est `https://ADRESSE/?k=CLÉ`. Ouvre-le une fois sur chaque appareil :
+- **Android** (téléphone ou tablette), dans Chrome : touche **Installer l'application** en haut de l'écran, ou menu ⋮ > **Installer l'application**.
+- **iPhone ou iPad**, dans Safari : bouton **Partager** > **Sur l'écran d'accueil**.
+- **Ordinateur** (Chrome ou Edge) : bouton **Installer l'application**, ou le raccourci `Mon carnet.url` téléchargeable depuis l'espace parent.
 
-Sur chaque ordinateur :
-1. Ouvre le lien dans Chrome ou Edge.
-2. Clique sur **Installer sur cet ordinateur**, en haut à droite. L'app arrive sur le bureau et dans le menu Démarrer.
-3. Autre solution : dans l'espace parent, **Télécharger le raccourci pour le bureau** crée un fichier `Mon carnet.url` qu'il suffit de double-cliquer.
-
-À la première ouverture de l'espace parent, chaque parent choisit son code.
+L'icône « Mon carnet » apparaît alors comme une vraie app. Tous les appareils partagent la même progression. À la première ouverture de l'espace parent, choisis ton code : il protège l'espace parent sur tous les appareils.
 
 ## Fonctionnement
 

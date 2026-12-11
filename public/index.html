@@ -71,7 +71,7 @@ textarea{min-height:110px;resize:vertical}
 
 <header class="top"><div class="in">
   <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="3" width="20" height="24" rx="3" fill="#fff"/><path d="M8 3v24" stroke="#ff8a98" stroke-width="2"/><path d="M11 10h9M11 15h9M11 20h6" stroke="#2343c9" stroke-width="2" stroke-linecap="round"/><rect x="18" y="17" width="9" height="4" rx="1" transform="rotate(-40 22 19)" fill="#ffd84d"/></svg><span id="brandTxt">Mon carnet</span></div>
-  <button id="installBtn" class="hide" type="button">Installer sur cet ordinateur</button>
+  <button id="installBtn" class="hide" type="button">Installer l'application</button>
   <div class="who" id="who"></div>
   <nav aria-label="Sections">
     <button data-v="accueil" aria-current="page">Accueil</button>
@@ -147,6 +147,8 @@ textarea{min-height:110px;resize:vertical}
 .msg{max-width:88%;padding:12px 14px;border-radius:14px;line-height:1.6;overflow-wrap:anywhere}
 .msg.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
 .msg.a{align-self:flex-start;background:var(--blues);border-bottom-left-radius:4px}
+.msg.u.off{opacity:.55;text-decoration:line-through}
+.msg.a.guard{background:color-mix(in srgb,var(--hl) 35%,var(--paper));border:2px solid var(--hl)}
 .msg.a .rep{display:inline-block;margin-top:8px;border:0;background:none;color:var(--muted);font-size:13px;text-decoration:underline;padding:4px 0;min-height:32px}
 .msg ul{margin:6px 0;padding-left:20px}
 .msg img{max-width:100%;border-radius:8px;display:block}
@@ -257,7 +259,7 @@ td.n{text-align:right;white-space:nowrap}
   <div id="pDash" class="hide">
     <div class="sheet">
       <h2 id="pTitle">Suivi</h2>
-      <p class="lead">Les 7 derniers jours, dans les deux foyers</p>
+      <p class="lead">Les 7 derniers jours</p>
       <div class="kpis" id="kpis"></div>
       <div id="yearHot"></div>
     </div>
@@ -283,9 +285,10 @@ td.n{text-align:right;white-space:nowrap}
       <div id="pBilans"></div>
     </div>
     <div class="sheet">
-      <h3 style="margin-top:0">Cet ordinateur</h3>
-      <p class="small">Le raccourci ouvre l'app d'un double-clic, même si le navigateur a été vidé. Garde-le pour cet ordinateur : il contient le lien personnel de ce foyer.</p>
-      <div class="row"><button class="btn ghost" id="pShortcut" type="button">Télécharger le raccourci pour le bureau</button><button class="btn ghost" id="pCopy" type="button">Copier le lien</button><span class="small" id="pCopyMsg" role="status"></span></div>
+      <h3 style="margin-top:0">Cet appareil</h3>
+      <p class="small" id="pDeviceTip">Pour ajouter un appareil (téléphone, tablette), ouvre-y le lien personnel ci-dessous : la progression est la même partout. Garde ce lien privé.</p>
+      <p class="small hide" id="pIosTip">Sur iPhone ou iPad : ouvre le lien dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ».</p>
+      <div class="row"><button class="btn ghost hide" id="pShortcut" type="button">Télécharger le raccourci pour le bureau</button><button class="btn ghost" id="pCopy" type="button">Copier le lien</button><span class="small" id="pCopyMsg" role="status"></span></div>
       <h3>Réglages</h3>
       <label class="f" for="pName">Prénom de l'élève</label>
       <div class="row"><input type="text" id="pName" maxlength="30" style="max-width:260px"><button class="btn ghost" id="pNameOk" type="button">Enregistrer</button></div>
@@ -324,7 +327,7 @@ const api=(path,opts={})=>fetch(path,{...opts,headers:{"Content-Type":"applicati
 /* ---------- État ---------- */
 const CLASSES=["6e","5e","4e","3e"];
 const S={profil:{prenom:"",pins:[],codes:{}},parcours:[],kv:{},maitrise:{},sessions:[],signalements:[]};
-let REF=[],COMP={},CUR=null,PARENT="",loaded=false,parentOpen=false;
+let REF=[],COMP={},CUR=null,PARENT="",FOYERS=1,loaded=false,parentOpen=false;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const banner=t=>{const b=$("#banner");b.textContent=t;b.classList.toggle("hide",!t)};
@@ -369,7 +372,7 @@ async function loadData(){
   if(r.status===401)return"key";
   if(!r.ok)throw new Error("data");
   const d=await r.json();
-  PARENT=d.parent;S.kv=d.kv||{};
+  PARENT=d.parent;FOYERS=d.foyers||1;S.kv=d.kv||{};
   S.profil=Object.assign({prenom:"",pins:[],codes:{}},S.kv.profil||{});
   S.profil.codes=S.profil.codes||{};
   S.parcours=Array.isArray(S.kv.parcours)&&S.kv.parcours.length?S.kv.parcours:[{classe:"5e",annee:"2026-2027"}];
@@ -427,12 +430,13 @@ function errMsg(e){
 
 /* ---------- Claude (via le serveur) ---------- */
 function aiError(r){const e=new Error("ai");e.code=r.status===429?"rate_limited":r.status===401?"auth":"err";return e}
-async function aiStream(system,messages,images,onText){
-  const r=await api("/api/ai",{method:"POST",body:JSON.stringify({kind:"chat",system,messages,images})});
+async function aiStream(system,messages,images,onText,guard){
+  const r=await api("/api/ai",{method:"POST",body:JSON.stringify({kind:"chat",system,messages,images,guard})});
   if(!r.ok||!r.body)throw aiError(r);
+  if(r.headers.get("X-Carnet-Guard")==="hors_sujet")return{offTopic:true,text:await r.text()};
   const rd=r.body.getReader(),dec=new TextDecoder();let t="";
   for(;;){const {done,value}=await rd.read();if(done)break;t+=dec.decode(value,{stream:true});onText(t)}
-  return t;
+  return{text:t};
 }
 async function aiJson(system,prompt){
   const r=await api("/api/ai",{method:"POST",body:JSON.stringify({kind:"json",system,messages:[{role:"user",content:prompt}]})});
@@ -479,12 +483,12 @@ function insertAt(ta,s){const a=ta.selectionStart??ta.value.length,b=ta.selectio
 function fillKeys(el,ta){el.innerHTML=KEYS.map(k=>`<button type="button" data-k="${esc(k)}" aria-label="Insérer ${esc(k)}">${esc(k)}</button>`).join("");el.onclick=e=>{const b=e.target.closest("[data-k]");if(b)insertAt(ta,b.dataset.k)}}
 
 /* ---------- Conversation ---------- */
-function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg}){
+function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg,guard}){
   root.innerHTML="";root.classList.remove("hide");
   const msgs=document.createElement("div");msgs.className="msgs";
   const keys=document.createElement("div");keys.className="keys";
   const form=document.createElement("form");form.className="compose";
-  form.innerHTML='<label class="hide" for="cin">Ta réponse</label><textarea id="cin" placeholder="Écris ta réponse ou ta question… (Entrée pour envoyer, Maj+Entrée pour aller à la ligne)"></textarea><button class="btn" type="submit">Envoyer</button>';
+  form.innerHTML='<label class="hide" for="cin">Ta réponse</label><textarea id="cin" placeholder="Écris ta réponse ou ta question…"></textarea><button class="btn" type="submit">Envoyer</button>';
   const tools=document.createElement("div");tools.className="tools";
   root.append(msgs,keys,form,tools);
   const ta=form.querySelector("textarea");fillKeys(keys,ta);
@@ -499,8 +503,12 @@ function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg}){
     busy=true;form.querySelector("button").disabled=true;
     const d=bubble("assistant","<span class='small'>Je réfléchis…</span>");
     try{
-      const text=await aiStream(system,hist,images,t=>{d.innerHTML=fmt(t)});
-      hist.push({role:"assistant",content:text});d.innerHTML=fmt(text);addReport(d,text);
+      const out=await aiStream(system,hist,images,t=>{d.innerHTML=fmt(t)},guard);
+      if(out.offTopic){
+        hist.pop();userCount--;if(cur)cur.horsSujet=(cur.horsSujet||0)+1;
+        const lastU=msgs.querySelectorAll(".msg.u");if(lastU.length)lastU[lastU.length-1].classList.add("off");
+        d.classList.add("guard");d.innerHTML=fmt(out.text);
+      }else{hist.push({role:"assistant",content:out.text});d.innerHTML=fmt(out.text);addReport(d,out.text)}
     }catch(e){d.innerHTML=esc(errMsg(e));hist.pop();userCount--}
     finally{busy=false;form.querySelector("button").disabled=false;ta.focus()}
   }
@@ -513,7 +521,7 @@ function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg}){
     ask();
   }
   form.onsubmit=e=>{e.preventDefault();const t=ta.value;ta.value="";send(t)};
-  ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+  ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&window.matchMedia("(pointer:fine)").matches){e.preventDefault();form.requestSubmit()}});
   return{send,tools,showImage(url){bubble("user",'<img alt="Photo de l\'exercice" src="'+url+'">')}};
 }
 function report(mode,mat,comp,text){
@@ -541,7 +549,7 @@ function compBtn(id,extra){return `<button type="button" data-comp="${id}"><span
 function renderHome(){
   const p=S.profil.prenom;
   $("#hello").textContent=p?"Bonjour "+p+" !":"Bonjour !";
-  $("#who").textContent=(p?p+" · ":"")+CUR.classe+(PARENT?" · chez "+cap(PARENT):"");
+  $("#who").textContent=(p?p+" · ":"")+CUR.classe+(PARENT&&FOYERS>1?" · chez "+cap(PARENT):"");
   $("#nameBox").classList.toggle("hide",!!p||!loaded);
   const pins=(S.profil.pins||[]).filter(id=>COMP[id]);
   $("#pins").classList.toggle("hide",!pins.length);
@@ -601,7 +609,7 @@ function startLearn(x){
   $("#apMat").classList.add("hide");$("#apPick").classList.add("hide");
   const root=$("#apChat");
   startSession("comprendre",c.mat,c.id);if(c.id)markVu(c.id);
-  const ch=makeChat(root,{mode:"comprendre",mat:c.mat,comp:c.id,system:base(c.mat)+"\n\n"+MODE.comprendre(c)});
+  const ch=makeChat(root,{mode:"comprendre",mat:c.mat,comp:c.id,system:base(c.mat)+"\n\n"+MODE.comprendre(c),guard:{mode:"comprendre",matiere:c.matNom,sujet:c.nom+" ("+c.notions+")"}});
   const head=document.createElement("div");head.className="chatHead";
   head.innerHTML=`<div><b>${esc(c.nom)}</b><div class="small">${esc(c.matNom)} · ${esc(c.theme)}</div></div>`;
   const back=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Choisir une autre notion"});
@@ -663,7 +671,7 @@ $("#dvForm").onsubmit=async e=>{
   startSession("devoirs",mat,compId);
   $("#dvForm").classList.add("hide");
   const root=$("#dvChat");let corr;
-  const ch=makeChat(root,{mode:"devoirs",mat,comp:compId,system:base(mat)+"\n\n"+MODE.devoirs(c),images,onUserMsg:n=>{if(corr)corr.disabled=n<3}});
+  const ch=makeChat(root,{mode:"devoirs",mat,comp:compId,system:base(mat)+"\n\n"+MODE.devoirs(c),images,onUserMsg:n=>{if(corr)corr.disabled=n<3},guard:{mode:"devoirs",matiere:REF.find(m=>m.id===mat).nom,sujet:(txt||"exercice en photo").slice(0,300)+(c?" — chapitre : "+c.nom:"")}});
   const head=document.createElement("div");head.className="chatHead";
   head.innerHTML=`<div><b>Exercice de ${esc(REF.find(m=>m.id===mat).nom.toLowerCase())}</b>${c?`<div class="small">${esc(c.nom)}</div>`:""}</div>`;
   const fin=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Terminer"});
@@ -762,7 +770,7 @@ function counts(R,M){const n={ok:0,mid:0,todo:0,none:0,total:0};R.matieres.forEa
 function renderParent(){
   const has=!!S.profil.codes[PARENT];
   $("#pLock").classList.toggle("hide",parentOpen);$("#pDash").classList.toggle("hide",!parentOpen);
-  $("#pLockTitle").textContent="Espace parent"+(PARENT?" · "+cap(PARENT):"");
+  $("#pLockTitle").textContent="Espace parent"+(PARENT&&FOYERS>1?" · "+cap(PARENT):"");
   $("#pLockTxt").textContent=has?"Entre ton code parent pour voir le suivi.":"Première visite sur cet espace : choisis ton code parent (4 chiffres ou plus). Il sera demandé ensuite.";
   $("#pForm button").textContent=has?"Ouvrir":"Créer mon code";
   if(!parentOpen)return;
@@ -780,12 +788,16 @@ function renderParent(){
   const pins=S.profil.pins||[];
   $("#pList").innerHTML=REF.map(m=>`<h3>${esc(m.nom)}</h3>`+m.themes.map(t=>t.c.map(([id,nom])=>{const r=rate(id);return `<div class="th"><div class="lab"><span class="dot s-${status(id)}"></span><span>${esc(nom)}<br><span class="small">${esc(t.nom)} · ${STAT[status(id)]}${r!==null?" · "+r+" %":""}</span></span></div><button type="button" class="star" data-pin="${id}" aria-pressed="${pins.includes(id)}">${pins.includes(id)?"Proposée":"Proposer"}</button></div>`}).join("")).join("")).join("");
   const what=s=>{const C=s.classe&&s.classe!==CUR.classe?buildComp(s.classe):COMP;const ids=String(s.comp||"").split(",").filter(id=>C[id]);const m=REF.find(x=>x.id===s.mat);return ids.length?ids.map(id=>C[id].nom).join(", "):(m?m.nom:"")};
-  $("#pLog").innerHTML=S.sessions.length?`<table class="stack"><thead><tr><th>Date</th><th>Chez</th><th>Activité</th><th>Sur</th><th>Durée</th><th>Score</th></tr></thead><tbody>${S.sessions.slice(0,30).map(s=>`<tr><td>${esc(new Date(s.t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</td><td>${esc(cap(s.parent||""))}</td><td>${esc(MLAB[s.mode]||s.mode)}</td><td>${esc(what(s))}</td><td class="n">${esc(s.duree)} min</td><td class="n">${s.total?esc(s.score+"/"+s.total):""}</td></tr>`).join("")}</tbody></table>`:'<p class="small">Aucune séance pour l\'instant.</p>';
+  $("#pLog").innerHTML=S.sessions.length?`<table class="stack"><thead><tr><th>Date</th>${FOYERS>1?"<th>Chez</th>":""}<th>Activité</th><th>Sur</th><th>Durée</th><th>Score</th><th>Hors sujet</th></tr></thead><tbody>${S.sessions.slice(0,30).map(s=>`<tr><td>${esc(new Date(s.t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</td>${FOYERS>1?`<td>${esc(cap(s.parent||""))}</td>`:""}<td>${esc(MLAB[s.mode]||s.mode)}</td><td>${esc(what(s))}</td><td class="n">${esc(s.duree)} min</td><td class="n">${s.total?esc(s.score+"/"+s.total):""}</td><td class="n">${s.horsSujet?esc(s.horsSujet):""}</td></tr>`).join("")}</tbody></table>`:'<p class="small">Aucune séance pour l\'instant.</p>';
   $("#pRep").innerHTML=S.signalements.length?S.signalements.slice(0,15).map(r=>`<details style="border-bottom:1px solid var(--line);padding:8px 0"><summary>${esc(new Date(r.t).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))} · ${esc(MLAB[r.mode]||r.mode)}${COMP[r.comp]?" · "+esc(COMP[r.comp].nom):""}${r.parent?" · chez "+esc(cap(r.parent)):""}</summary><p class="small" style="white-space:pre-line">${esc(r.extrait)}</p></details>`).join(""):'<p class="small">Aucune erreur signalée.</p>';
   $("#pName").value=S.profil.prenom||"";
   const R=window.REFS[CUR.classe];
   $("#pSources").textContent="Référentiel "+CUR.classe+" ("+(R?R.annee:"")+") : "+(R?R.sources:"")+" Les notions sont regroupées à titre indicatif : le cahier de textes de la classe reste la référence.";
   $("#pVersion").textContent=BOOTV?"Version de l'app : "+BOOTV:"";
+  const ios=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+  const standalone=matchMedia("(display-mode: standalone)").matches||navigator.standalone;
+  $("#pIosTip").classList.toggle("hide",!ios||standalone);
+  $("#pShortcut").classList.toggle("hide",!matchMedia("(pointer:fine)").matches);
   renderYear();renderBilans();
 }
 $("#pForm").onsubmit=async e=>{

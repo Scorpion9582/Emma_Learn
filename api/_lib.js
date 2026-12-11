@@ -20,6 +20,10 @@ export function auth(req) {
   return familyKeys()[key] || null;
 }
 
+export function familyCount() {
+  return new Set(Object.values(familyKeys())).size;
+}
+
 export function deny(res) {
   res.status(401).json({ error: "Lien invalide. Ouvre l'application avec le lien reçu." });
 }
