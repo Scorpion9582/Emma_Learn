@@ -165,6 +165,11 @@ textarea{min-height:110px;resize:vertical}
     <p class="lead">Choisis une notion : je te l'explique avec un exemple, puis je te pose une petite question.</p>
     <div class="row" id="apMat" role="group" aria-label="Matière"></div>
     <div class="picker" id="apPick" style="margin-top:14px"></div>
+    <form id="apFree" class="row" style="margin-top:6px">
+      <label class="f" for="apFreeIn" style="width:100%;margin-top:0">Ta leçon n'est pas dans la liste ? Écris son titre</label>
+      <input type="text" id="apFreeIn" maxlength="120" style="max-width:440px" placeholder="Par exemple : La respiration des poissons">
+      <button class="btn ghost" type="submit">M'expliquer</button>
+    </form>
     <div id="apChat" class="chatWrap hide"></div>
   </div>
 </section>
@@ -457,6 +462,8 @@ Règles :
 - Tutoie, phrases courtes, ton chaleureux et encourageant, sans infantiliser.
 - Reste au niveau ${CUR.classe} : n'utilise que des notions de ${CUR.classe} ou des classes précédentes (programme ci-dessous). Si une question dépasse le programme, dis-le simplement.
 - En histoire-géographie, situe toujours dans le temps (siècle, date repère) et dans l'espace (où, sur quelle carte), raconte avec des exemples concrets et des personnages, et aide à retenir l'essentiel en 3 ou 4 idées clés.
+- En anglais : explique en français, donne les exemples en anglais avec leur traduction, encourage-la à répondre en anglais et corrige ses phrases anglaises avec bienveillance (montre la phrase corrigée). Les messages en anglais sont donc normaux.
+- En SVT, physique-chimie et technologie : pars d'une observation ou d'une expérience de la vie courante, utilise le vocabulaire scientifique exact et explique-le, et rappelle la démarche (hypothèse, expérience, conclusion) quand c'est utile. Chaque collège répartit ces thèmes entre la 5e, la 4e et la 3e : si la leçon de l'élève dépasse un peu la liste, aide-la quand même à son niveau.
 - Texte simple : pas de LaTeX, pas de tableau. Fractions avec /, puissances avec ² et ³, multiplication avec ×. Tu peux utiliser **gras** et des listes à tirets.
 - Vérifie chaque calcul deux fois avant de l'écrire.
 - Si l'élève parle d'autre chose que l'école, ramène-la gentiment vers son travail. Si elle semble triste, inquiète ou en difficulté, réponds avec douceur et encourage-la à en parler à ses parents ou à un adulte de confiance.
@@ -601,15 +608,15 @@ function renderAp(){
   if(!REF.find(m=>m.id===apMat))apMat=REF[0].id;
   matChips($("#apMat"),apMat,m=>{apMat=m;renderAp()});
   picker($("#apPick"),apMat,[],id=>startLearn(id));
-  $("#apMat").classList.remove("hide");$("#apPick").classList.remove("hide");$("#apChat").classList.add("hide");
+  $("#apMat").classList.remove("hide");$("#apPick").classList.remove("hide");$("#apFree").classList.remove("hide");$("#apFreeIn").value="";$("#apChat").classList.add("hide");
 }
 function startLearn(x){
   const c=typeof x==="string"?COMP[x]:x;if(!c)return;
   apMat=c.mat;
-  $("#apMat").classList.add("hide");$("#apPick").classList.add("hide");
+  $("#apMat").classList.add("hide");$("#apPick").classList.add("hide");$("#apFree").classList.add("hide");
   const root=$("#apChat");
   startSession("comprendre",c.mat,c.id);if(c.id)markVu(c.id);
-  const ch=makeChat(root,{mode:"comprendre",mat:c.mat,comp:c.id,system:base(c.mat)+"\n\n"+MODE.comprendre(c),guard:{mode:"comprendre",matiere:c.matNom,sujet:c.nom+" ("+c.notions+")"}});
+  const ch=makeChat(root,{mode:"comprendre",mat:c.mat,comp:c.id,system:base(c.mat)+"\n\n"+MODE.comprendre(c),guard:{mode:"comprendre",matiere:c.matNom,sujet:c.nom+" ("+c.notions+")",libre:!!c.libre}});
   const head=document.createElement("div");head.className="chatHead";
   head.innerHTML=`<div><b>${esc(c.nom)}</b><div class="small">${esc(c.matNom)} · ${esc(c.theme)}</div></div>`;
   const back=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Choisir une autre notion"});
@@ -623,6 +630,12 @@ function startLearn(x){
     qz.onclick=()=>{go("reviser");rvMat=c.mat;rvSel=[c.id];renderRv()};ch.tools.append(qz);
   }
 }
+
+$("#apFree").onsubmit=e=>{
+  e.preventDefault();const t=$("#apFreeIn").value.trim();if(t.length<3){$("#apFreeIn").focus();return}
+  const m=REF.find(x=>x.id===apMat)||REF[0];
+  startLearn({id:"",nom:t,notions:"titre de leçon donné par l'élève",mat:m.id,matNom:m.nom,theme:"Ma leçon",libre:true});
+};
 
 /* ---------- Devoirs ---------- */
 let dvImg=null,dvUrl="";
