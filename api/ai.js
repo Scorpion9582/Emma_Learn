@@ -23,7 +23,7 @@ function buildMessages(messages, images) {
   // On garde le premier message (il porte l'exercice) et les 18 derniers.
   const kept = list.length > 19 ? [list[0], ...list.slice(-18)] : list;
   if (kept.length && kept[0].role !== "user") kept.shift();
-  const imgs = (Array.isArray(images) ? images : []).slice(0, 2).filter((s) => typeof s === "string" && s.length < 3_000_000);
+  const imgs = (Array.isArray(images) ? images : []).slice(0, 3).filter((s) => typeof s === "string" && s.length < 2_000_000);
   if (imgs.length && kept.length) {
     kept[0] = {
       role: "user",
@@ -101,7 +101,7 @@ export default async function handler(req, res) {
       const r = await fetch(API, {
         method: "POST",
         headers: headers(),
-        body: JSON.stringify({ model: MODEL_QUIZ(), max_tokens: 4000, system, messages }),
+        body: JSON.stringify({ model: Array.isArray(b.images) && b.images.length ? MODEL_CHAT() : MODEL_QUIZ(), max_tokens: 4000, system, messages }),
       });
       const j = await r.json();
       if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: (j.error && j.error.message) || "Erreur Claude" });

@@ -210,6 +210,10 @@ label.btn:has(+ .vh:focus-visible){outline:3px solid var(--blue);outline-offset:
 </section>
 
 <style>
+.lessonBox{border:2px solid var(--blue);border-radius:14px;padding:16px;margin:6px 0 8px}
+.lsT{position:relative;display:inline-block}
+.lsT img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:2px solid var(--line);display:block}
+.lsT button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:0;background:var(--red);color:#fff;font-weight:700}
 .qbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 16px}
 .qbar i{display:block;height:100%;background:var(--blue);transition:width .3s}
 .qq{font-size:19px;font-weight:700;margin:0 0 14px;white-space:pre-line}
@@ -227,7 +231,22 @@ label.btn:has(+ .vh:focus-visible){outline:3px solid var(--blue);outline-offset:
 <section id="v-reviser" class="hide">
   <div class="sheet" id="rvSetup">
     <h2>Réviser</h2>
-    <p class="lead">Choisis jusqu'à 4 notions, puis un quiz rapide ou un contrôle blanc.</p>
+    <p class="lead">Révise ta leçon du jour en photo, ou choisis jusqu'à 4 notions de ta carte.</p>
+    <div class="lessonBox">
+      <h3 style="margin-top:0">Réviser ma leçon en photo</h3>
+      <p class="small" style="margin-top:0">Prends ta leçon en photo (jusqu'à 3 pages) : je te pose des questions uniquement sur ce cours.</p>
+      <div class="row">
+        <select id="lsMat" style="max-width:240px" aria-label="Matière de la leçon"></select>
+        <label class="btn camOnly" for="lsCam">Photographier une page</label><input type="file" id="lsCam" accept="image/*" capture="environment" class="vh">
+        <label class="btn ghost" for="lsPhotos">Choisir des photos</label><input type="file" id="lsPhotos" accept="image/*" multiple class="vh">
+      </div>
+      <div class="row" id="lsThumbs" style="margin-top:10px"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="lsQuick" type="button" disabled>Questions sur ma leçon · 5</button>
+        <button class="btn" id="lsExam" type="button" disabled>Contrôle blanc sur ma leçon · 10</button>
+      </div>
+    </div>
+    <h3>Ou choisis des notions</h3>
     <div class="row" id="rvMat" role="group" aria-label="Matière"></div>
     <div class="row" style="margin-top:12px"><button class="btn ghost" id="rvAuto" type="button">Choisir pour moi</button><span class="small" id="rvCount"></span></div>
     <div class="picker" id="rvPick" style="margin-top:14px"></div>
@@ -455,8 +474,8 @@ async function aiStream(system,messages,images,onText,guard){
   for(;;){const {done,value}=await rd.read();if(done)break;t+=dec.decode(value,{stream:true});onText(t)}
   return{text:t};
 }
-async function aiJson(system,prompt){
-  const r=await api("/api/ai",{method:"POST",body:JSON.stringify({kind:"json",system,messages:[{role:"user",content:prompt}]})});
+async function aiJson(system,prompt,images){
+  const r=await api("/api/ai",{method:"POST",body:JSON.stringify({kind:"json",system,messages:[{role:"user",content:prompt}],images})});
   if(!r.ok)throw aiError(r);
   const {text}=await r.json();const a=text.indexOf("{"),b=text.lastIndexOf("}");
   return JSON.parse(text.slice(a,b+1));
@@ -727,6 +746,7 @@ $("#dvForm").onsubmit=async e=>{
 /* ---------- Réviser ---------- */
 let rvMat="",rvSel=[];
 function renderRv(){
+  fillLsMat();
   if(!REF.find(m=>m.id===rvMat))rvMat=REF[0].id;
   $("#rvSetup").classList.remove("hide");$("#rvRun").classList.add("hide");
   matChips($("#rvMat"),rvMat,m=>{if(m!==rvMat){rvMat=m;rvSel=[]}renderRv()});
@@ -743,27 +763,44 @@ $("#rvAuto").onclick=()=>{
 $("#rvQuick").onclick=()=>runQuiz(5,false);
 $("#rvExam").onclick=()=>runQuiz(10,true);
 function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
-async function runQuiz(n,exam){
-  const ids=[...rvSel],run=$("#rvRun"),mat=rvMat;
+async function runQuiz(n,exam,lesson){
+  const mat=lesson?lesson.mat:rvMat,run=$("#rvRun");
+  const ids=lesson?Object.keys(COMP).filter(id=>COMP[id].mat===mat):[...rvSel];
+  const titre=lesson?(exam?"Contrôle blanc sur ma leçon":"Questions sur ma leçon"):(exam?"Contrôle blanc":"Quiz rapide");
   $("#rvSetup").classList.add("hide");run.classList.remove("hide");
-  run.innerHTML=`<h2>${exam?"Contrôle blanc":"Quiz rapide"}</h2><p class="lead">Je prépare tes questions…</p><div class="qbar"><i style="width:8%"></i></div>`;
+  run.innerHTML=`<h2>${titre}</h2><p class="lead">${lesson?"Je lis ta leçon et je prépare tes questions…":"Je prépare tes questions…"}</p><div class="qbar"><i style="width:8%"></i></div>`;
   const list=ids.map(id=>`- ${id} : ${COMP[id].nom} (${COMP[id].notions})`).join("\n");
-  const prompt=`Crée ${n} questions à choix multiple pour réviser ces notions de ${CUR.classe}, réparties équitablement :
-${list}
-${exam?"Niveau contrôle : un peu plus exigeant, avec au moins 2 petits problèmes.":"Niveau entraînement : progressif, du plus simple au plus difficile."}
-Chaque question : 4 choix plausibles (les erreurs classiques des élèves font de bons choix faux), une seule bonne réponse, une explication de 2 phrases maximum qui montre la méthode. Pas de LaTeX. Refais chaque calcul pour vérifier la bonne réponse. Varie les formes (application directe, petit problème, piège classique).
+  const niveau=exam?"Niveau contrôle : un peu plus exigeant, avec au moins 2 petits problèmes ou questions de réflexion.":"Niveau entraînement : progressif, du plus simple au plus difficile.";
+  const forme=`Chaque question : 4 choix plausibles (les erreurs classiques des élèves font de bons choix faux), une seule bonne réponse, une explication de 2 phrases maximum qui montre la méthode. Pas de LaTeX. Refais chaque calcul pour vérifier la bonne réponse. Varie les formes (application directe, petit problème, piège classique).
 Réponds uniquement en JSON : {"questions":[{"competence":"identifiant","question":"…","choix":["…","…","…","…"],"bonne":0,"explication":"…"}]}`;
+  const prompt=lesson
+    ?`Voici ${lesson.imgs.length>1?lesson.imgs.length+" photos":"la photo"} de la leçon de l'élève en ${(REF.find(m=>m.id===mat)||{}).nom}, telle que son professeur l'a donnée.
+Crée ${n} questions à choix multiple portant UNIQUEMENT sur ce que contient cette leçon (définitions, règles, exemples, dates, vocabulaire, schémas). N'invente rien qui n'y figure pas, et couvre l'ensemble de la leçon. Les explications s'appuient sur la leçon.
+Pour "competence", indique l'identifiant de la notion la plus proche dans cette liste, ou "" si aucune ne correspond :
+${list}
+Si les photos ne montrent pas une leçon ou un exercice scolaire, ou sont illisibles, réponds uniquement {"erreur":"illisible"}.
+${niveau}
+${forme}`
+    :`Crée ${n} questions à choix multiple pour réviser ces notions de ${CUR.classe}, réparties équitablement :
+${list}
+${niveau}
+${forme}`;
   let qs;
   try{
-    const r=await aiJson(base(mat),prompt);
+    const images=lesson?await Promise.all(lesson.imgs.map(toB64)):null;
+    const r=await aiJson(base(mat),prompt,images);
+    if(r&&r.erreur)throw Object.assign(new Error("illisible"),{illisible:true});
     qs=(r&&r.questions||[]).filter(q=>q&&typeof q.question==="string"&&Array.isArray(q.choix)&&q.choix.length===4&&Number.isInteger(q.bonne)&&q.bonne>=0&&q.bonne<4).slice(0,n);
     if(!qs.length)throw new Error("vide");
   }catch(e){
-    run.innerHTML=`<p>${esc(e&&e.code?errMsg(e):"Je n'ai pas réussi à préparer le quiz.")}</p><button class="btn" type="button" id="rvBack">Revenir</button>`;
+    const msg=e&&e.illisible?"Je n'arrive pas à lire une leçon sur ces photos. Reprends-les bien à plat, avec de la lumière, la page entière dans le cadre.":e&&e.img?"La lecture de photos n'est pas disponible ici.":e&&e.code?errMsg(e):"Je n'ai pas réussi à préparer le quiz.";
+    run.innerHTML=`<p>${esc(msg)}</p><button class="btn" type="button" id="rvBack">Revenir</button>`;
     $("#rvBack").onclick=renderRv;return;
   }
-  qs=qs.map(q=>{const good=String(q.choix[q.bonne]);const ch=shuffle(q.choix.map(String));return{...q,competence:ids.includes(q.competence)?q.competence:ids[0],choix:ch,bonne:ch.indexOf(good)}});
-  startSession(exam?"controle":"quiz",mat,ids.join(","));
+  qs=qs.map(q=>{const good=String(q.choix[q.bonne]);const ch=shuffle(q.choix.map(String));return{...q,competence:ids.includes(q.competence)?q.competence:(lesson?"":ids[0]),choix:ch,bonne:ch.indexOf(good)}});
+  startSession(exam?"controle":"quiz",mat,lesson?"":ids.join(","));
+  if(cur&&lesson)cur.lecon=true;
+  const lab=id=>COMP[id]?COMP[id].nom:"Ma leçon";
   let i=0,score=0,finished=false;const per={};
   openSub(()=>{
     if(!finished){saveMaitrise();const done=Object.values(per).reduce((a,x)=>a+x[1],0);if(cur){cur.score=score;cur.total=done||null}endSession()}
@@ -771,22 +808,22 @@ Réponds uniquement en JSON : {"questions":[{"competence":"identifiant","questio
   });
   const show=()=>{
     const q=qs[i];
-    run.innerHTML=`<div class="chatHead sub"><b>${exam?"Contrôle blanc":"Quiz rapide"} · question ${i+1} sur ${qs.length}</b><span class="small">${esc(COMP[q.competence].nom)}</span></div><div class="qbar"><i style="width:${Math.round(100*i/qs.length)}%"></i></div><p class="qq"></p><div class="opts">${q.choix.map((c,k)=>`<button type="button" class="opt" data-k="${k}"></button>`).join("")}</div><div id="qAfter"></div>`;
+    run.innerHTML=`<div class="chatHead sub"><b>${titre} · question ${i+1} sur ${qs.length}</b><span class="small">${esc(lab(q.competence))}</span></div><div class="qbar"><i style="width:${Math.round(100*i/qs.length)}%"></i></div><p class="qq"></p><div class="opts">${q.choix.map((c,k)=>`<button type="button" class="opt" data-k="${k}"></button>`).join("")}</div><div id="qAfter"></div>`;
     run.querySelector(".chatHead").prepend(backBtn("Quitter le quiz"));
     run.querySelector(".qq").textContent=q.question;
     run.querySelectorAll(".opt").forEach((b,k)=>b.textContent=q.choix[k]);
     run.querySelector(".opts").onclick=e=>{
       const b=e.target.closest(".opt");if(!b||run.querySelector(".opt:disabled"))return;
-      const k=+b.dataset.k,ok=k===q.bonne;
+      const k=+b.dataset.k,ok=k===q.bonne,key=q.competence||"lecon";
       run.querySelectorAll(".opt").forEach((o,j)=>{o.disabled=true;if(j===q.bonne)o.classList.add("good");else if(j===k)o.classList.add("bad")});
       if(ok)score++;
-      per[q.competence]=per[q.competence]||[0,0];per[q.competence][1]++;if(ok)per[q.competence][0]++;
+      per[key]=per[key]||[0,0];per[key][1]++;if(ok)per[key][0]++;
       recordAnswer(q.competence,ok);if(cur)cur.n++;
       const af=run.querySelector("#qAfter");
       af.innerHTML=`<div class="expl"><b>${ok?"Bravo !":"Pas tout à fait."}</b> <span></span></div><div class="row" style="margin-top:12px"><button class="btn" type="button" id="qNext">${i+1<qs.length?"Question suivante":"Voir mon score"}</button><button class="btn ghost" type="button" id="qRep">Signaler une erreur</button></div>`;
       af.querySelector(".expl span").textContent=q.explication||"";
       af.querySelector("#qNext").onclick=()=>{i++;i<qs.length?show():finish()};
-      af.querySelector("#qRep").onclick=ev=>{report(exam?"controle":"quiz",mat,q.competence,q.question+"\nRéponse proposée : "+q.choix[q.bonne]+"\n"+(q.explication||""));ev.target.replaceWith(Object.assign(document.createElement("span"),{className:"small",textContent:"Merci, c'est noté pour tes parents."}))};
+      af.querySelector("#qRep").onclick=ev=>{report(exam?"controle":"quiz",mat,q.competence,(lesson?"[Leçon en photo] ":"")+q.question+"\nRéponse proposée : "+q.choix[q.bonne]+"\n"+(q.explication||""));ev.target.replaceWith(Object.assign(document.createElement("span"),{className:"small",textContent:"Merci, c'est noté pour tes parents."}))};
       af.querySelector("#qNext").focus();
     };
   };
@@ -795,13 +832,37 @@ Réponds uniquement en JSON : {"questions":[{"competence":"identifiant","questio
     if(cur){cur.score=score;cur.total=qs.length}
     endSession();
     const pct=score/qs.length;
-    run.innerHTML=`<h2>${pct>=.8?"Excellent travail !":pct>=.5?"C'est bien parti !":"On continue ensemble !"}</h2><p class="score">${score}/${qs.length}</p><div class="res">${Object.entries(per).map(([id,[a,b]])=>`<div><span>${esc(COMP[id].nom)}</span><b>${a}/${b}</b></div>`).join("")}</div><div class="row"><button class="btn" type="button" id="qAgain">Refaire un quiz</button>${pct<.8?`<button class="btn ghost" type="button" id="qLearn">Revoir la notion la plus difficile</button>`:""}<button class="btn ghost" type="button" id="qHome">Voir ma carte</button></div>`;
+    const worst=Object.entries(per).filter(([id])=>COMP[id]).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1])[0];
+    run.innerHTML=`<h2>${pct>=.8?"Excellent travail !":pct>=.5?"C'est bien parti !":"On continue ensemble !"}</h2><p class="score">${score}/${qs.length}</p><div class="res">${Object.entries(per).map(([id,[a,b]])=>`<div><span>${esc(lab(id))}</span><b>${a}/${b}</b></div>`).join("")}</div><div class="row"><button class="btn" type="button" id="qAgain">${lesson?"Refaire des questions":"Refaire un quiz"}</button>${pct<.8&&worst?`<button class="btn ghost" type="button" id="qLearn">Revoir la notion la plus difficile</button>`:""}<button class="btn ghost" type="button" id="qHome">Voir ma carte</button></div>`;
     $("#qAgain").onclick=exitSub;$("#qHome").onclick=()=>go("accueil");
-    const worst=Object.entries(per).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1])[0];
     if($("#qLearn"))$("#qLearn").onclick=()=>{go("apprendre");startLearn(worst[0])};
   };
   show();
 }
+
+/* ---------- Réviser ma leçon en photo ---------- */
+let lsImgs=[];
+function renderLs(){
+  $("#lsThumbs").innerHTML=lsImgs.map((x,i)=>`<span class="lsT"><img src="${x.url}" alt="Page ${i+1} de la leçon"><button type="button" data-rm="${i}" aria-label="Retirer la page ${i+1}">×</button></span>`).join("")+(lsImgs.length?`<span class="small">${lsImgs.length} page${lsImgs.length>1?"s":""} sur 3</span>`:"");
+  $("#lsQuick").disabled=$("#lsExam").disabled=!lsImgs.length;
+}
+async function addLs(files){
+  for(const f of [...(files||[])]){
+    if(lsImgs.length>=3)break;
+    if(!f.type||!f.type.startsWith("image/"))continue;
+    let b;try{b=await shrink(f)}catch(_){continue}
+    if(b)lsImgs.push({blob:b,url:URL.createObjectURL(b)});
+  }
+  renderLs();
+}
+function fillLsMat(){const v=$("#lsMat").value||rvMat;$("#lsMat").innerHTML=REF.map(m=>`<option value="${m.id}"${m.id===v?" selected":""}>${esc(m.nom)}</option>`).join("")}
+$("#lsPhotos").onchange=e=>{addLs(e.target.files);e.target.value=""};
+$("#lsCam").onchange=e=>{addLs(e.target.files);e.target.value=""};
+$("#lsThumbs").onclick=e=>{const b=e.target.closest("[data-rm]");if(!b)return;const k=+b.dataset.rm;URL.revokeObjectURL(lsImgs[k].url);lsImgs.splice(k,1);renderLs()};
+$("#lsQuick").onclick=()=>runQuiz(5,false,{imgs:lsImgs.map(x=>x.blob),mat:$("#lsMat").value});
+$("#lsExam").onclick=()=>runQuiz(10,true,{imgs:lsImgs.map(x=>x.blob),mat:$("#lsMat").value});
+
+
 
 /* ---------- Espace parent ---------- */
 async function hash(pin){
@@ -830,7 +891,7 @@ function renderParent(){
   }).join("");
   const pins=S.profil.pins||[];
   $("#pList").innerHTML=REF.map(m=>`<h3>${esc(m.nom)}</h3>`+m.themes.map(t=>t.c.map(([id,nom])=>{const r=rate(id);return `<div class="th"><div class="lab"><span class="dot s-${status(id)}"></span><span>${esc(nom)}<br><span class="small">${esc(t.nom)} · ${STAT[status(id)]}${r!==null?" · "+r+" %":""}</span></span></div><button type="button" class="star" data-pin="${id}" aria-pressed="${pins.includes(id)}">${pins.includes(id)?"Proposée":"Proposer"}</button></div>`}).join("")).join("")).join("");
-  const what=s=>{const C=s.classe&&s.classe!==CUR.classe?buildComp(s.classe):COMP;const ids=String(s.comp||"").split(",").filter(id=>C[id]);const m=REF.find(x=>x.id===s.mat);return ids.length?ids.map(id=>C[id].nom).join(", "):(m?m.nom:"")};
+  const what=s=>{const C=s.classe&&s.classe!==CUR.classe?buildComp(s.classe):COMP;const ids=String(s.comp||"").split(",").filter(id=>C[id]);const m=REF.find(x=>x.id===s.mat);return ids.length?ids.map(id=>C[id].nom).join(", "):(m?m.nom+(s.lecon?" · leçon en photo":""):"")};
   $("#pLog").innerHTML=S.sessions.length?`<table class="stack"><thead><tr><th>Date</th>${FOYERS>1?"<th>Chez</th>":""}<th>Activité</th><th>Sur</th><th>Durée</th><th>Score</th><th>Hors sujet</th></tr></thead><tbody>${S.sessions.slice(0,30).map(s=>`<tr><td>${esc(new Date(s.t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</td>${FOYERS>1?`<td>${esc(cap(s.parent||""))}</td>`:""}<td>${esc(MLAB[s.mode]||s.mode)}</td><td>${esc(what(s))}</td><td class="n">${esc(s.duree)} min</td><td class="n">${s.total?esc(s.score+"/"+s.total):""}</td><td class="n">${s.horsSujet?esc(s.horsSujet):""}</td></tr>`).join("")}</tbody></table>`:'<p class="small">Aucune séance pour l\'instant.</p>';
   $("#pRep").innerHTML=S.signalements.length?S.signalements.slice(0,15).map(r=>`<details style="border-bottom:1px solid var(--line);padding:8px 0"><summary>${esc(new Date(r.t).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))} · ${esc(MLAB[r.mode]||r.mode)}${COMP[r.comp]?" · "+esc(COMP[r.comp].nom):""}${r.parent?" · chez "+esc(cap(r.parent)):""}</summary><p class="small" style="white-space:pre-line">${esc(r.extrait)}</p></details>`).join(""):'<p class="small">Aucune erreur signalée.</p>';
   $("#pName").value=S.profil.prenom||"";
