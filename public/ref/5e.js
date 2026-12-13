@@ -864,6 +864,105 @@ window.REFS["5e"] = {
      ]
     }
    ]
+  },
+  {
+   "id": "es",
+   "nom": "Espagnol",
+   "themes": [
+    {
+     "id": "es-g",
+     "nom": "Grammaire et conjugaison",
+     "c": [
+      [
+       "es-g-1",
+       "Le présent des verbes réguliers",
+       "verbes en -ar, -er, -ir (hablar, comer, vivir), pronom sujet souvent omis"
+      ],
+      [
+       "es-g-2",
+       "Ser, estar, tener et ir au présent",
+       "soy, estoy, tengo… años, voy, différence ser / estar"
+      ],
+      [
+       "es-g-3",
+       "Exprimer ses goûts avec gustar",
+       "me gusta / me gustan, a mí también, a mí tampoco, encantar"
+      ],
+      [
+       "es-g-4",
+       "Articles, genre et pluriel",
+       "el, la, los, las, un, una, masculin et féminin, pluriel en -s / -es"
+      ],
+      [
+       "es-g-5",
+       "Possessifs et démonstratifs",
+       "mi, tu, su, nuestro ; este, ese, aquel"
+      ],
+      [
+       "es-g-6",
+       "Poser des questions",
+       "¿qué?, ¿quién?, ¿dónde?, ¿cuándo?, ¿cuántos?, ¿cómo?, ¿por qué?, points d'interrogation inversés"
+      ],
+      [
+       "es-g-7",
+       "Hay, la négation, muy et mucho",
+       "hay, no, muy, mucho, poco"
+      ],
+      [
+       "es-g-8",
+       "Le futur proche : ir a + infinitif",
+       "voy a + infinitif, parler de ses projets"
+      ]
+     ]
+    },
+    {
+     "id": "es-v",
+     "nom": "Vocabulaire",
+     "c": [
+      [
+       "es-v-1",
+       "Saluer et se présenter",
+       "hola, ¿qué tal?, me llamo, tengo… años, soy de, vivo en"
+      ],
+      [
+       "es-v-2",
+       "Nombres, dates et l'heure",
+       "números, días de la semana, meses, ¿qué hora es?"
+      ],
+      [
+       "es-v-3",
+       "La famille et la description",
+       "familia, description physique (alto, moreno, tener el pelo…), caractère"
+      ],
+      [
+       "es-v-4",
+       "Le collège et les loisirs",
+       "asignaturas, horario, deportes, aficiones"
+      ],
+      [
+       "es-v-5",
+       "La maison, la ville et la nourriture",
+       "casa, ciudad, tiendas, comida, bebidas"
+      ]
+     ]
+    },
+    {
+     "id": "es-p",
+     "nom": "Prononciation et culture",
+     "c": [
+      [
+       "es-p-1",
+       "Prononciation et accent écrit",
+       "jota, ñ, ll, rr, accent tonique, accent écrit"
+      ],
+      [
+       "es-p-2",
+       "Pays hispanophones et traditions",
+       "Espagne, Mexique, Amérique latine ; Día de Muertos, Reyes Magos, Navidad, Semana Santa"
+      ]
+     ]
+    }
+   ]
   }
  ]
 };
