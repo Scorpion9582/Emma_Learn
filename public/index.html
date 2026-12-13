@@ -143,6 +143,14 @@ textarea{min-height:110px;resize:vertical}
 .picker .row{gap:8px}
 .chatWrap{max-width:900px}
 .chatHead{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.chatHead.sub{position:sticky;top:var(--hh,0px);z-index:3;background:var(--paper);padding:10px 0;justify-content:flex-start;border-bottom:1px solid var(--line)}
+.btn.back{background:var(--blue);color:#fff;flex:none}
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+label.btn{display:inline-flex;align-items:center;cursor:pointer}
+label.btn:has(+ .vh:focus-visible){outline:3px solid var(--blue);outline-offset:2px}
+@media (pointer:fine){.camOnly{display:none!important}}
+@media (pointer:coarse){.dropTip{display:none}}
+
 .msgs{display:flex;flex-direction:column;gap:12px;margin:10px 0 14px}
 .msg{max-width:88%;padding:12px 14px;border-radius:14px;line-height:1.6;overflow-wrap:anywhere}
 .msg.u{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
@@ -186,8 +194,12 @@ textarea{min-height:110px;resize:vertical}
       <label class="f" for="dvTxt">Recopie la consigne</label>
       <div class="keys" data-for="dvTxt"></div>
       <textarea id="dvTxt" placeholder="Par exemple : Calcule 3/4 + 5/8 et simplifie le résultat."></textarea>
-      <label class="f" for="dvPhoto">Ou ajoute une photo de l'exercice</label>
-      <div id="dvDrop">Glisse une image ici, colle une capture d'écran avec Ctrl+V, ou <input type="file" id="dvPhoto" accept="image/*" style="max-width:260px">
+      <label class="f">Ou ajoute une photo de l'exercice</label>
+      <div id="dvDrop"><div class="row" style="justify-content:center;margin-top:4px">
+          <label class="btn camOnly" for="dvCam">Prendre une photo</label><input type="file" id="dvCam" accept="image/*" capture="environment" class="vh">
+          <label class="btn ghost" for="dvPhoto">Importer une image</label><input type="file" id="dvPhoto" accept="image/*" class="vh">
+        </div>
+        <p class="small dropTip" style="margin:10px 0 0">Tu peux aussi glisser une image ici ou coller une capture d'écran avec Ctrl+V.</p>
         <img id="dvPrev" class="photoPrev hide" alt="Photo de l'exercice">
         <button type="button" class="btn ghost hide" id="dvClear" style="margin-top:10px">Retirer la photo</button>
       </div>
@@ -536,10 +548,22 @@ function report(mode,mat,comp,text){
   S.signalements.unshift(r);sendEvent("signalement",r);
 }
 
+/* ---------- Retour au sommaire (bouton à l'écran et geste « retour » d'Android) ---------- */
+let subClose=null;
+function openSub(close){subClose=close;try{if(location.hash!=="#cours")location.hash="cours"}catch(_){}}
+function exitSub(){
+  if(location.hash==="#cours"&&subClose){history.back();return}
+  const f=subClose;subClose=null;if(f)f();
+}
+window.addEventListener("hashchange",()=>{if(location.hash!=="#cours"&&subClose){const f=subClose;subClose=null;f()}});
+function backBtn(label){const b=Object.assign(document.createElement("button"),{type:"button",className:"btn back",textContent:"← "+label});b.onclick=exitSub;return b}
+const setHH=()=>document.documentElement.style.setProperty("--hh",(document.querySelector(".top")||{offsetHeight:0}).offsetHeight+"px");
+window.addEventListener("resize",setHH);setHH();
+
 /* ---------- Navigation ---------- */
 let view="accueil";
 function go(v){
-  if(v!==view)endSession();
+  if(v!==view){if(subClose){const f=subClose;subClose=null;f()}if(location.hash==="#cours"){try{history.replaceState(null,"",location.pathname+location.search)}catch(_){}}endSession()}
   view=v;
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
   ["accueil","apprendre","devoirs","reviser","parent"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));
@@ -619,8 +643,8 @@ function startLearn(x){
   const ch=makeChat(root,{mode:"comprendre",mat:c.mat,comp:c.id,system:base(c.mat)+"\n\n"+MODE.comprendre(c),guard:{mode:"comprendre",matiere:c.matNom,sujet:c.nom+" ("+c.notions+")",libre:!!c.libre}});
   const head=document.createElement("div");head.className="chatHead";
   head.innerHTML=`<div><b>${esc(c.nom)}</b><div class="small">${esc(c.matNom)} · ${esc(c.theme)}</div></div>`;
-  const back=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Choisir une autre notion"});
-  back.onclick=()=>{endSession();renderAp()};head.append(back);root.prepend(head);
+  head.classList.add("sub");head.prepend(backBtn("Sommaire"));
+  openSub(()=>{endSession();renderAp()});root.prepend(head);
   ch.send("Explique-moi cette notion : "+c.nom+".","Explique-moi : "+c.nom);
   const ex=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Un autre exemple"});
   ex.onclick=()=>ch.send("Tu peux me donner un autre exemple, plus simple ?");
@@ -661,8 +685,9 @@ async function setDvImage(f){
   if(dvUrl)URL.revokeObjectURL(dvUrl);
   dvUrl=URL.createObjectURL(dvImg);$("#dvPrev").src=dvUrl;$("#dvPrev").classList.remove("hide");$("#dvClear").classList.remove("hide");
 }
-function clearDvImage(){dvImg=null;$("#dvPhoto").value="";$("#dvPrev").classList.add("hide");$("#dvClear").classList.add("hide")}
+function clearDvImage(){dvImg=null;$("#dvPhoto").value="";$("#dvCam").value="";$("#dvPrev").classList.add("hide");$("#dvClear").classList.add("hide")}
 $("#dvPhoto").onchange=e=>setDvImage(e.target.files[0]);
+$("#dvCam").onchange=e=>setDvImage(e.target.files[0]);
 $("#dvClear").onclick=clearDvImage;
 const drop=$("#dvDrop");
 ["dragenter","dragover"].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add("over")}));
@@ -687,9 +712,9 @@ $("#dvForm").onsubmit=async e=>{
   const ch=makeChat(root,{mode:"devoirs",mat,comp:compId,system:base(mat)+"\n\n"+MODE.devoirs(c),images,onUserMsg:n=>{if(corr)corr.disabled=n<3},guard:{mode:"devoirs",matiere:REF.find(m=>m.id===mat).nom,sujet:(txt||"exercice en photo").slice(0,300)+(c?" — chapitre : "+c.nom:"")}});
   const head=document.createElement("div");head.className="chatHead";
   head.innerHTML=`<div><b>Exercice de ${esc(REF.find(m=>m.id===mat).nom.toLowerCase())}</b>${c?`<div class="small">${esc(c.nom)}</div>`:""}</div>`;
-  const fin=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Terminer"});
-  fin.onclick=()=>{endSession();root.classList.add("hide");root.innerHTML="";$("#dvForm").reset();clearDvImage();fillDvComp();$("#dvForm").classList.remove("hide")};
-  head.append(fin);root.prepend(head);
+  head.classList.add("sub");head.prepend(backBtn("Terminer l'exercice"));
+  openSub(()=>{endSession();root.classList.add("hide");root.innerHTML="";$("#dvForm").reset();clearDvImage();fillDvComp();$("#dvForm").classList.remove("hide")});
+  root.prepend(head);
   if(dvImg)ch.showImage(dvUrl);
   ch.send((dvImg?"Voici mon exercice en photo."+(txt?" Consigne : ":""):"Voici mon exercice : ")+txt,txt||"Voici mon exercice.");
   const hint=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Un indice"});
@@ -739,10 +764,15 @@ Réponds uniquement en JSON : {"questions":[{"competence":"identifiant","questio
   }
   qs=qs.map(q=>{const good=String(q.choix[q.bonne]);const ch=shuffle(q.choix.map(String));return{...q,competence:ids.includes(q.competence)?q.competence:ids[0],choix:ch,bonne:ch.indexOf(good)}});
   startSession(exam?"controle":"quiz",mat,ids.join(","));
-  let i=0,score=0;const per={};
+  let i=0,score=0,finished=false;const per={};
+  openSub(()=>{
+    if(!finished){saveMaitrise();const done=Object.values(per).reduce((a,x)=>a+x[1],0);if(cur){cur.score=score;cur.total=done||null}endSession()}
+    renderRv();
+  });
   const show=()=>{
     const q=qs[i];
-    run.innerHTML=`<div class="chatHead"><b>${exam?"Contrôle blanc":"Quiz rapide"} · question ${i+1} sur ${qs.length}</b><span class="small">${esc(COMP[q.competence].nom)}</span></div><div class="qbar"><i style="width:${Math.round(100*i/qs.length)}%"></i></div><p class="qq"></p><div class="opts">${q.choix.map((c,k)=>`<button type="button" class="opt" data-k="${k}"></button>`).join("")}</div><div id="qAfter"></div>`;
+    run.innerHTML=`<div class="chatHead sub"><b>${exam?"Contrôle blanc":"Quiz rapide"} · question ${i+1} sur ${qs.length}</b><span class="small">${esc(COMP[q.competence].nom)}</span></div><div class="qbar"><i style="width:${Math.round(100*i/qs.length)}%"></i></div><p class="qq"></p><div class="opts">${q.choix.map((c,k)=>`<button type="button" class="opt" data-k="${k}"></button>`).join("")}</div><div id="qAfter"></div>`;
+    run.querySelector(".chatHead").prepend(backBtn("Quitter le quiz"));
     run.querySelector(".qq").textContent=q.question;
     run.querySelectorAll(".opt").forEach((b,k)=>b.textContent=q.choix[k]);
     run.querySelector(".opts").onclick=e=>{
@@ -761,12 +791,12 @@ Réponds uniquement en JSON : {"questions":[{"competence":"identifiant","questio
     };
   };
   const finish=()=>{
-    saveMaitrise();
+    finished=true;saveMaitrise();
     if(cur){cur.score=score;cur.total=qs.length}
     endSession();
     const pct=score/qs.length;
     run.innerHTML=`<h2>${pct>=.8?"Excellent travail !":pct>=.5?"C'est bien parti !":"On continue ensemble !"}</h2><p class="score">${score}/${qs.length}</p><div class="res">${Object.entries(per).map(([id,[a,b]])=>`<div><span>${esc(COMP[id].nom)}</span><b>${a}/${b}</b></div>`).join("")}</div><div class="row"><button class="btn" type="button" id="qAgain">Refaire un quiz</button>${pct<.8?`<button class="btn ghost" type="button" id="qLearn">Revoir la notion la plus difficile</button>`:""}<button class="btn ghost" type="button" id="qHome">Voir ma carte</button></div>`;
-    $("#qAgain").onclick=renderRv;$("#qHome").onclick=()=>go("accueil");
+    $("#qAgain").onclick=exitSub;$("#qHome").onclick=()=>go("accueil");
     const worst=Object.entries(per).sort((x,y)=>x[1][0]/x[1][1]-y[1][0]/y[1][1])[0];
     if($("#qLearn"))$("#qLearn").onclick=()=>{go("apprendre");startLearn(worst[0])};
   };
