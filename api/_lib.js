@@ -58,3 +58,39 @@ export async function sb(path, { method = "GET", data, prefer } = {}) {
   if (!r.ok) throw new Error("Supabase " + r.status + " : " + text.slice(0, 300));
   return text ? JSON.parse(text) : null;
 }
+
+// Export complet du suivi (profil, maîtrise de chaque année, séances, erreurs signalées).
+export async function exportAll() {
+  const [kv, events] = await Promise.all([
+    sb("kv?select=k,v,updated_at"),
+    sb("events?select=id,kind,t,data&order=t.asc&limit=100000"),
+  ]);
+  return { format: "mon-carnet-sauvegarde", version: 1, exportedAt: new Date().toISOString(), kv: kv || [], events: events || [] };
+}
+
+// Sauvegarde dans un dépôt GitHub privé (GITHUB_BACKUP_REPO = "compte/depot", GITHUB_BACKUP_TOKEN = jeton limité à ce dépôt).
+export async function backupToGitHub(path, data) {
+  const repo = process.env.GITHUB_BACKUP_REPO || "";
+  const token = process.env.GITHUB_BACKUP_TOKEN || "";
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repo) || !token) return { skipped: "non configurée" };
+  const url = "https://api.github.com/repos/" + repo + "/contents/" + path;
+  const headers = {
+    Authorization: "Bearer " + token,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "mon-carnet-sauvegarde",
+  };
+  const cur = await fetch(url, { headers });
+  if (cur.ok) return { skipped: "déjà faite" };
+  if (cur.status !== 404) throw new Error("GitHub " + cur.status + " : " + (await cur.text()).slice(0, 200));
+  const r = await fetch(url, {
+    method: "PUT",
+    headers: { ...headers, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: "Sauvegarde du " + path.replace(/^.*\/|\.json$/g, ""),
+      content: Buffer.from(JSON.stringify(data, null, 1), "utf8").toString("base64"),
+    }),
+  });
+  if (!r.ok) throw new Error("GitHub " + r.status + " : " + (await r.text()).slice(0, 200));
+  return { saved: path };
+}

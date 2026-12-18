@@ -46,7 +46,7 @@ async function checkTopic(guard, rawMessages) {
   if (isFirst && guard.mode !== "devoirs" && !guard.libre) return "ok"; // premier message écrit par l'app elle-même
   const prev = [...msgs].reverse().find((m) => m.role === "assistant");
   const prompt = `Tu surveilles une application d'aide aux devoirs pour une élève de collège.
-Activité en cours : ${guard.mode === "devoirs" ? "aide sur un exercice" : "explication d'une notion"}.
+Activité en cours : ${guard.activite ? String(guard.activite).slice(0, 120) : guard.mode === "devoirs" ? "aide sur un exercice" : "explication d'une notion"}.
 Matière : ${String(guard.matiere || "").slice(0, 80)}
 Sujet en cours : ${String(guard.sujet || "").slice(0, 300)}
 ${prev ? "Dernier message du tuteur : " + prev.content.slice(0, 600) : ""}

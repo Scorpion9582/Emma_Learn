@@ -36,9 +36,22 @@ Elle sert à quatre choses : expliquer une notion, guider sur un exercice sans d
 | `ANTHROPIC_API_KEY` | la clé de l'étape 1 |
 | `SUPABASE_URL` | l'URL de l'étape 2 |
 | `SUPABASE_SECRET_KEY` | la clé secrète de l'étape 2 |
+| `GITHUB_BACKUP_REPO` | `Scorpion9582/Emma_Learn_sauvegardes` (voir étape 3 bis) |
+| `GITHUB_BACKUP_TOKEN` | le jeton GitHub de l'étape 3 bis |
 | `FAMILY_KEYS` | `maison:CLÉ` (la clé fournie, au moins 16 caractères). Pour ajouter un second foyer plus tard : `maison:CLÉ1,maman:CLÉ2` |
 
 4. Clique sur **Deploy**. Après une minute, Vercel donne l'adresse de l'app, par exemple `https://emma-learn.vercel.app`.
+
+### 3 bis. Sauvegarde automatique (5 min, recommandé)
+Chaque nuit, si le carnet a servi dans la journée, une copie complète du suivi est enregistrée dans un dépôt GitHub privé, sous `sauvegardes/AAAA-MM-JJ.json`.
+1. Sur GitHub, crée un dépôt **privé** nommé `Emma_Learn_sauvegardes` (coche « Add a README »).
+2. Va dans **Settings > Developer settings > Personal access tokens > Fine-grained tokens > Generate new token**.
+   - **Repository access** : *Only select repositories* → `Emma_Learn_sauvegardes` uniquement.
+   - **Permissions > Repository permissions > Contents** : *Read and write*.
+   - Choisis la durée de validité la plus longue proposée, et note la date d'expiration pour le renouveler.
+3. Copie le jeton (`github_pat_…`) dans les variables Vercel `GITHUB_BACKUP_TOKEN` et `GITHUB_BACKUP_REPO`.
+
+Sans ces deux variables, l'app fonctionne normalement, mais sans sauvegarde automatique. Le bouton **Télécharger une sauvegarde** de l'espace parent reste disponible dans tous les cas.
 
 ### 4. Installer l'app sur le téléphone et la tablette
 Le lien personnel est `https://ADRESSE/?k=CLÉ`. Ouvre-le une fois sur chaque appareil :
@@ -56,6 +69,13 @@ L'icône « Mon carnet » apparaît alors comme une vraie app. Tous les appareil
 - `api/data.js` : le suivi partagé (profil, maîtrise par année, séances, erreurs signalées).
 - `api/version.js` : la version déployée. L'app la vérifie au démarrage et toutes les 15 minutes, puis se recharge avec un écran « Mise à jour en cours… ». Si une séance est en cours, la mise à jour attend la fin.
 - `api/ping.js` : appelé chaque jour par Vercel, pour que Supabase ne mette jamais le projet en pause.
+
+### Oral (anglais et espagnol)
+L'onglet **Oral** propose deux exercices :
+- **Répéter** : l'app lit une phrase, l'élève la répète au micro, et les mots reconnus s'affichent en vert, ceux à retravailler en orange.
+- **Parler** : une petite scène jouée (se présenter, commander au café…). Le tuteur parle à voix haute, l'élève répond au micro.
+
+Dans les cours et les quiz d'anglais et d'espagnol, les mots étrangers sont surlignés : un appui les fait entendre. La voix et la reconnaissance vocale sont celles du navigateur (Chrome) ; la reconnaissance passe par les serveurs de Google, et l'app ne garde que le texte reconnu, jamais le son.
 
 ### Passer en classe supérieure
 Dans l'espace parent, rubrique **Année scolaire**, à partir de juillet : **Passer en 4e** ou **Rester en 5e**. L'année est archivée, son bilan reste imprimable, et les notions fragiles sont proposées « À consolider ».

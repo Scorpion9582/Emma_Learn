@@ -78,6 +78,7 @@ textarea{min-height:110px;resize:vertical}
     <button data-v="apprendre">Comprendre</button>
     <button data-v="devoirs">Devoirs</button>
     <button data-v="reviser">Réviser</button>
+    <button data-v="oral">Oral</button>
     <button data-v="parent">Parent</button>
   </nav>
 </div></header>
@@ -214,6 +215,17 @@ label.btn:has(+ .vh:focus-visible){outline:3px solid var(--blue);outline-offset:
 .lsT{position:relative;display:inline-block}
 .lsT img{width:84px;height:112px;object-fit:cover;border-radius:8px;border:2px solid var(--line);display:block}
 .lsT button{position:absolute;top:-8px;right:-8px;width:32px;height:32px;border-radius:50%;border:0;background:var(--red);color:#fff;font-weight:700}
+.say{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:8px;background:color-mix(in srgb,var(--hl) 45%,var(--paper));color:inherit;font:inherit;font-weight:700;padding:1px 8px;margin:1px 0;cursor:pointer;min-height:32px;vertical-align:baseline}
+.say svg{flex:none}
+.say.on{background:var(--hl)}
+.orTarget{font:700 clamp(24px,4.5vw,32px)/1.3 "Baloo 2",Nunito,sans-serif;margin:10px 0 4px}
+.orTarget .w{border-radius:6px;padding:0 3px}
+.orTarget .w.ok{background:color-mix(in srgb,var(--ok) 25%,var(--paper));color:var(--ok)}
+.orTarget .w.ko{background:color-mix(in srgb,var(--todo) 28%,var(--paper));color:var(--todo)}
+.mic{display:inline-flex;align-items:center;gap:8px}
+.mic.listen{background:var(--red)!important;color:#fff!important;animation:pulse 1.2s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.75}}
+.heard{margin:8px 0 0;color:var(--muted)}
 .qbar{height:10px;border-radius:99px;background:var(--line);overflow:hidden;margin:6px 0 16px}
 .qbar i{display:block;height:100%;background:var(--blue);transition:width .3s}
 .qq{font-size:19px;font-weight:700;margin:0 0 14px;white-space:pre-line}
@@ -281,6 +293,25 @@ td.n{text-align:right;white-space:nowrap}
 .yearbox.hot{border-color:var(--hl);background:color-mix(in srgb,var(--hl) 22%,var(--paper))}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--muted)}.stack td:empty{display:none}.th{grid-template-columns:1fr}}
 </style>
+<section id="v-oral" class="hide">
+  <div class="sheet" id="orSetup">
+    <h2>Oral</h2>
+    <p class="lead">Entraîne ta prononciation et ose parler, en anglais ou en espagnol.</p>
+    <div class="row" id="orLang" role="group" aria-label="Langue"></div>
+    <p class="small hide" id="orWarn" style="margin-top:12px"></p>
+    <h3>Répéter des phrases</h3>
+    <p class="small" style="margin-top:0">J'en lis une, tu la répètes au micro : je te montre les mots bien prononcés en vert et ceux à retravailler en orange.</p>
+    <div class="row">
+      <select id="orComp" style="max-width:420px" aria-label="Sur quoi t'entraîner"></select>
+      <button class="btn" id="orRepeat" type="button">Commencer · 6 phrases</button>
+    </div>
+    <h3>Parler</h3>
+    <p class="small" style="margin-top:0">Une petite scène jouée : je te parle à voix haute, tu me réponds au micro.</p>
+    <div class="sugg" id="orScenes"></div>
+  </div>
+  <div class="sheet hide" id="orRun"></div>
+</section>
+
 <section id="v-parent" class="hide">
   <div class="sheet" id="pLock">
     <h2 id="pLockTitle">Espace parent</h2>
@@ -330,6 +361,8 @@ td.n{text-align:right;white-space:nowrap}
       <div class="row"><input type="text" id="pName" maxlength="30" style="max-width:260px"><button class="btn ghost" id="pNameOk" type="button">Enregistrer</button></div>
       <label class="f" for="pNew">Nouveau code parent (pour ce foyer)</label>
       <div class="row"><input type="password" id="pNew" inputmode="numeric" maxlength="8" style="max-width:160px" autocomplete="off"><button class="btn ghost" id="pNewOk" type="button">Changer le code</button><span class="small" id="pNewMsg" role="status"></span></div>
+      <div class="row" style="margin-top:16px"><button class="btn ghost" id="pBackup" type="button">Télécharger une sauvegarde</button><span class="small" id="pBackupMsg" role="status"></span></div>
+      <p class="small">Une sauvegarde automatique est aussi enregistrée chaque nuit sur GitHub, les jours où le carnet a servi.</p>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="pLockBtn" type="button">Verrouiller l'espace parent</button></div>
       <p class="small" style="margin-top:16px" id="pSources"></p>
       <p class="small" id="pVersion"></p>
@@ -447,8 +480,9 @@ function endSession(){
 }
 
 /* ---------- Mise en forme ---------- */
-function fmt(t){
-  const lines=esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").split("\n");
+const SPK='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+function fmt(t,lang){
+  const lines=esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\[\[(.+?)\]\]/g,(m,x)=>lang?`<button type="button" class="say" data-say="${x}" data-lang="${lang}" aria-label="Écouter : ${x}">${x}${SPK}</button>`:x).split("\n");
   let out="",inList=false;
   for(const l of lines){
     const m=l.match(/^\s*[-•]\s+(.*)/);
@@ -493,7 +527,7 @@ Règles :
 - Tutoie, phrases courtes, ton chaleureux et encourageant, sans infantiliser.
 - Reste au niveau ${CUR.classe} : n'utilise que des notions de ${CUR.classe} ou des classes précédentes (programme ci-dessous). Si une question dépasse le programme, dis-le simplement.
 - En histoire-géographie, situe toujours dans le temps (siècle, date repère) et dans l'espace (où, sur quelle carte), raconte avec des exemples concrets et des personnages, et aide à retenir l'essentiel en 3 ou 4 idées clés.
-- En anglais et en espagnol : explique en français, donne les exemples dans la langue étudiée avec leur traduction, encourage-la à répondre dans cette langue et corrige ses phrases avec bienveillance (montre la phrase corrigée). Les messages en anglais ou en espagnol sont donc normaux. En espagnol, elle est peut-être débutante (langue commencée en 5e) : avance pas à pas, avec des phrases très simples, et vérifie l'orthographe des accents et des signes ¿ ¡.
+- En anglais et en espagnol : explique en français, donne les exemples dans la langue étudiée avec leur traduction, encourage-la à répondre dans cette langue et corrige ses phrases avec bienveillance (montre la phrase corrigée). Les messages en anglais ou en espagnol sont donc normaux. En espagnol, elle est peut-être débutante (langue commencée en 5e) : avance pas à pas, avec des phrases très simples, et vérifie l'orthographe des accents et des signes ¿ ¡. Écris chaque mot ou phrase en anglais ou en espagnol entre doubles crochets, par exemple [[I play football]] ou [[me gusta leer]], pour que l'élève puisse l'écouter ; jamais de crochets autour du français.
 - En SVT, physique-chimie et technologie : pars d'une observation ou d'une expérience de la vie courante, utilise le vocabulaire scientifique exact et explique-le, et rappelle la démarche (hypothèse, expérience, conclusion) quand c'est utile. Chaque collège répartit ces thèmes entre la 5e, la 4e et la 3e : si la leçon de l'élève dépasse un peu la liste, aide-la quand même à son niveau.
 - Texte simple : pas de LaTeX, pas de tableau. Fractions avec /, puissances avec ² et ³, multiplication avec ×. Tu peux utiliser **gras** et des listes à tirets.
 - Vérifie chaque calcul deux fois avant de l'écrire.
@@ -521,7 +555,7 @@ function insertAt(ta,s){const a=ta.selectionStart??ta.value.length,b=ta.selectio
 function fillKeys(el,ta){el.innerHTML=KEYS.map(k=>`<button type="button" data-k="${esc(k)}" aria-label="Insérer ${esc(k)}">${esc(k)}</button>`).join("");el.onclick=e=>{const b=e.target.closest("[data-k]");if(b)insertAt(ta,b.dataset.k)}}
 
 /* ---------- Conversation ---------- */
-function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg,guard}){
+function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg,guard,lang,onReply}){
   root.innerHTML="";root.classList.remove("hide");
   const msgs=document.createElement("div");msgs.className="msgs";
   const keys=document.createElement("div");keys.className="keys";
@@ -541,12 +575,12 @@ function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg,guard}){
     busy=true;form.querySelector("button").disabled=true;
     const d=bubble("assistant","<span class='small'>Je réfléchis…</span>");
     try{
-      const out=await aiStream(system,hist,images,t=>{d.innerHTML=fmt(t)},guard);
+      const out=await aiStream(system,hist,images,t=>{d.innerHTML=fmt(t,lang)},guard);
       if(out.offTopic){
         hist.pop();userCount--;if(cur)cur.horsSujet=(cur.horsSujet||0)+1;
         const lastU=msgs.querySelectorAll(".msg.u");if(lastU.length)lastU[lastU.length-1].classList.add("off");
         d.classList.add("guard");d.innerHTML=fmt(out.text);
-      }else{hist.push({role:"assistant",content:out.text});d.innerHTML=fmt(out.text);addReport(d,out.text)}
+      }else{hist.push({role:"assistant",content:out.text});d.innerHTML=fmt(out.text,lang);addReport(d,out.text);if(onReply)onReply(out.text)}
     }catch(e){d.innerHTML=esc(errMsg(e));hist.pop();userCount--}
     finally{busy=false;form.querySelector("button").disabled=false;ta.focus()}
   }
@@ -560,7 +594,7 @@ function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg,guard}){
   }
   form.onsubmit=e=>{e.preventDefault();const t=ta.value;ta.value="";send(t)};
   ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey&&window.matchMedia("(pointer:fine)").matches){e.preventDefault();form.requestSubmit()}});
-  return{send,tools,showImage(url){bubble("user",'<img alt="Photo de l\'exercice" src="'+url+'">')}};
+  return{send,tools,ta,showImage(url){bubble("user",'<img alt="Photo de l\'exercice" src="'+url+'">')}};
 }
 function report(mode,mat,comp,text){
   const r={id:uid(),t:Date.now(),mode,mat:mat||"",comp:comp||"",extrait:String(text).slice(0,700),classe:CUR.classe,parent:PARENT};
@@ -582,10 +616,11 @@ window.addEventListener("resize",setHH);setHH();
 /* ---------- Navigation ---------- */
 let view="accueil";
 function go(v){
-  if(v!==view){if(subClose){const f=subClose;subClose=null;f()}if(location.hash==="#cours"){try{history.replaceState(null,"",location.pathname+location.search)}catch(_){}}endSession()}
+  if(v!==view){stopRec();if(subClose){const f=subClose;subClose=null;f()}if(location.hash==="#cours"){try{history.replaceState(null,"",location.pathname+location.search)}catch(_){}}endSession()}
   view=v;
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  ["accueil","apprendre","devoirs","reviser","parent"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));
+  ["accueil","apprendre","devoirs","reviser","oral","parent"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));
+  if(v==="oral")renderOral();
   if(v==="accueil")renderHome();
   if(v==="parent")renderParent();
   window.scrollTo({top:0});
@@ -659,7 +694,7 @@ function startLearn(x){
   $("#apMat").classList.add("hide");$("#apPick").classList.add("hide");$("#apFree").classList.add("hide");
   const root=$("#apChat");
   startSession("comprendre",c.mat,c.id);if(c.id)markVu(c.id);
-  const ch=makeChat(root,{mode:"comprendre",mat:c.mat,comp:c.id,system:base(c.mat)+"\n\n"+MODE.comprendre(c),guard:{mode:"comprendre",matiere:c.matNom,sujet:c.nom+" ("+c.notions+")",libre:!!c.libre}});
+  const ch=makeChat(root,{mode:"comprendre",mat:c.mat,comp:c.id,lang:langOf(c.mat),system:base(c.mat)+"\n\n"+MODE.comprendre(c),guard:{mode:"comprendre",matiere:c.matNom,sujet:c.nom+" ("+c.notions+")",libre:!!c.libre}});
   const head=document.createElement("div");head.className="chatHead";
   head.innerHTML=`<div><b>${esc(c.nom)}</b><div class="small">${esc(c.matNom)} · ${esc(c.theme)}</div></div>`;
   head.classList.add("sub");head.prepend(backBtn("Sommaire"));
@@ -728,7 +763,7 @@ $("#dvForm").onsubmit=async e=>{
   startSession("devoirs",mat,compId);
   $("#dvForm").classList.add("hide");
   const root=$("#dvChat");let corr;
-  const ch=makeChat(root,{mode:"devoirs",mat,comp:compId,system:base(mat)+"\n\n"+MODE.devoirs(c),images,onUserMsg:n=>{if(corr)corr.disabled=n<3},guard:{mode:"devoirs",matiere:REF.find(m=>m.id===mat).nom,sujet:(txt||"exercice en photo").slice(0,300)+(c?" — chapitre : "+c.nom:"")}});
+  const ch=makeChat(root,{mode:"devoirs",mat,comp:compId,lang:langOf(mat),system:base(mat)+"\n\n"+MODE.devoirs(c),images,onUserMsg:n=>{if(corr)corr.disabled=n<3},guard:{mode:"devoirs",matiere:REF.find(m=>m.id===mat).nom,sujet:(txt||"exercice en photo").slice(0,300)+(c?" — chapitre : "+c.nom:"")}});
   const head=document.createElement("div");head.className="chatHead";
   head.innerHTML=`<div><b>Exercice de ${esc(REF.find(m=>m.id===mat).nom.toLowerCase())}</b>${c?`<div class="small">${esc(c.nom)}</div>`:""}</div>`;
   head.classList.add("sub");head.prepend(backBtn("Terminer l'exercice"));
@@ -808,10 +843,10 @@ ${forme}`;
   });
   const show=()=>{
     const q=qs[i];
-    run.innerHTML=`<div class="chatHead sub"><b>${titre} · question ${i+1} sur ${qs.length}</b><span class="small">${esc(lab(q.competence))}</span></div><div class="qbar"><i style="width:${Math.round(100*i/qs.length)}%"></i></div><p class="qq"></p><div class="opts">${q.choix.map((c,k)=>`<button type="button" class="opt" data-k="${k}"></button>`).join("")}</div><div id="qAfter"></div>`;
+    run.innerHTML=`<div class="chatHead sub"><b>${titre} · question ${i+1} sur ${qs.length}</b><span class="small">${esc(lab(q.competence))}</span></div><div class="qbar"><i style="width:${Math.round(100*i/qs.length)}%"></i></div><div class="qq"></div><div class="opts">${q.choix.map((c,k)=>`<button type="button" class="opt" data-k="${k}"></button>`).join("")}</div><div id="qAfter"></div>`;
     run.querySelector(".chatHead").prepend(backBtn("Quitter le quiz"));
-    run.querySelector(".qq").textContent=q.question;
-    run.querySelectorAll(".opt").forEach((b,k)=>b.textContent=q.choix[k]);
+    run.querySelector(".qq").innerHTML=fmt(q.question,langOf(mat));
+    run.querySelectorAll(".opt").forEach((b,k)=>b.textContent=String(q.choix[k]).replace(/\[\[|\]\]/g,""));
     run.querySelector(".opts").onclick=e=>{
       const b=e.target.closest(".opt");if(!b||run.querySelector(".opt:disabled"))return;
       const k=+b.dataset.k,ok=k===q.bonne,key=q.competence||"lecon";
@@ -821,7 +856,7 @@ ${forme}`;
       recordAnswer(q.competence,ok);if(cur)cur.n++;
       const af=run.querySelector("#qAfter");
       af.innerHTML=`<div class="expl"><b>${ok?"Bravo !":"Pas tout à fait."}</b> <span></span></div><div class="row" style="margin-top:12px"><button class="btn" type="button" id="qNext">${i+1<qs.length?"Question suivante":"Voir mon score"}</button><button class="btn ghost" type="button" id="qRep">Signaler une erreur</button></div>`;
-      af.querySelector(".expl span").textContent=q.explication||"";
+      af.querySelector(".expl span").innerHTML=fmt(q.explication||"",langOf(mat));
       af.querySelector("#qNext").onclick=()=>{i++;i<qs.length?show():finish()};
       af.querySelector("#qRep").onclick=ev=>{report(exam?"controle":"quiz",mat,q.competence,(lesson?"[Leçon en photo] ":"")+q.question+"\nRéponse proposée : "+q.choix[q.bonne]+"\n"+(q.explication||""));ev.target.replaceWith(Object.assign(document.createElement("span"),{className:"small",textContent:"Merci, c'est noté pour tes parents."}))};
       af.querySelector("#qNext").focus();
@@ -869,7 +904,7 @@ async function hash(pin){
   const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("carnet:"+PARENT+":"+pin));
   return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc"};
+const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc",oral:"Oral"};
 function counts(R,M){const n={ok:0,mid:0,todo:0,none:0,total:0};R.matieres.forEach(m=>m.themes.forEach(t=>t.c.forEach(([id])=>{n[status(id,M)]++;n.total++})));return n}
 function renderParent(){
   const has=!!S.profil.codes[PARENT];
@@ -998,6 +1033,194 @@ window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredIns
 window.addEventListener("appinstalled",()=>$("#installBtn").classList.add("hide"));
 $("#installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.prompt();await deferredInstall.userChoice.catch(()=>{});deferredInstall=null;$("#installBtn").classList.add("hide")};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+
+/* ---------- Voix et micro (anglais, espagnol) ---------- */
+const LANGS={en:{mat:"an",nom:"anglais",code:"en-GB",lab:"Anglais"},es:{mat:"es",nom:"espagnol",code:"es-ES",lab:"Espagnol"}};
+const langOf=mat=>mat==="an"?"en":mat==="es"?"es":null;
+const hasTTS="speechSynthesis" in window;
+const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(hasTTS){try{speechSynthesis.getVoices();speechSynthesis.addEventListener("voiceschanged",()=>speechSynthesis.getVoices())}catch(_){}}
+function pickVoice(lang){
+  const vs=hasTTS?speechSynthesis.getVoices():[],want=LANGS[lang].code.toLowerCase(),base2=lang;
+  return vs.find(v=>v.lang.replace("_","-").toLowerCase()===want)||vs.find(v=>v.lang.toLowerCase().startsWith(base2));
+}
+function say(text,lang,slow){
+  if(!hasTTS||!LANGS[lang])return Promise.resolve();
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(String(text).replace(/\[\[|\]\]|\*\*/g,""));
+  u.lang=LANGS[lang].code;const v=pickVoice(lang);if(v)u.voice=v;u.rate=slow?.7:.95;
+  return new Promise(r=>{u.onend=r;u.onerror=r;speechSynthesis.speak(u)});
+}
+document.addEventListener("click",e=>{const b=e.target.closest(".say");if(!b)return;e.preventDefault();b.classList.add("on");say(b.dataset.say,b.dataset.lang).then(()=>b.classList.remove("on"))});
+let recNow=null;
+function recognize(lang,onPartial){
+  return new Promise((ok,ko)=>{
+    if(!Rec)return ko({code:"nosupport"});
+    if(hasTTS)speechSynthesis.cancel();
+    const r=new Rec();recNow=r;r.lang=LANGS[lang].code;r.interimResults=true;r.maxAlternatives=3;r.continuous=false;
+    let alts=[],err=null;
+    r.onresult=e=>{const res=e.results[e.results.length-1];const t=[...e.results].map(x=>x[0].transcript).join(" ");if(onPartial)onPartial(t);if(res.isFinal)alts=[...res].map(a=>a.transcript)};
+    r.onerror=e=>{err=e.error};
+    r.onend=()=>{recNow=null;if(err&&err!=="no-speech"&&!alts.length)ko({code:err});else ok(alts)};
+    try{r.start()}catch(e){recNow=null;ko({code:"start"})}
+  });
+}
+const stopRec=()=>{try{if(recNow)recNow.abort()}catch(_){}recNow=null;if(hasTTS)speechSynthesis.cancel()};
+function micMsg(e){
+  const c=e&&e.code;
+  if(c==="nosupport")return"Le micro n'est pas disponible ici. Ouvre le carnet dans Chrome.";
+  if(c==="not-allowed"||c==="service-not-allowed")return"Le micro est bloqué. Autorise-le pour cette application dans les réglages de la tablette.";
+  if(c==="network")return"La reconnaissance vocale a besoin d'internet.";
+  return"Je n'ai pas réussi à t'écouter. Réessaie.";
+}
+const CONTR={"i'm":"i am","you're":"you are","he's":"he is","she's":"she is","it's":"it is","we're":"we are","they're":"they are","don't":"do not","doesn't":"does not","didn't":"did not","can't":"cannot","isn't":"is not","aren't":"are not","wasn't":"was not","won't":"will not","i'll":"i will","let's":"let us","what's":"what is","there's":"there is","i've":"i have","i'd":"i would","that's":"that is"};
+function subToks(w,lang){
+  let x=w.toLowerCase().replace(/’/g,"'").replace(/[.,!?¿¡;:"«»()]/g,"");
+  const parts=lang==="en"&&CONTR[x]?CONTR[x].split(" "):[x];
+  return parts.map(y=>y.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")).filter(Boolean);
+}
+// Compare la phrase attendue avec ce que la reconnaissance a compris : mots trouvés dans le bon ordre.
+function compare(target,heard,lang){
+  const words=target.split(/\s+/).filter(Boolean),flat=[],owner=[];
+  words.forEach((w,i)=>subToks(w,lang).forEach(t=>{flat.push(t);owner.push(i)}));
+  const h=heard.split(/\s+/).flatMap(w=>subToks(w,lang));
+  const n=flat.length,m=h.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));
+  for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=flat[i]===h[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const hit=new Array(n).fill(false);let i=0,j=0;
+  while(i<n&&j<m){if(flat[i]===h[j]){hit[i]=true;i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  const okW=words.map((w,k)=>{const idx=owner.map((o,q)=>o===k?q:-1).filter(q=>q>=0);return idx.length?idx.every(q=>hit[q]):true});
+  return{words,okW,score:words.length?okW.filter(Boolean).length/words.length:0};
+}
+
+/* ---------- Onglet Oral ---------- */
+let orLang="en";
+const SCENES={
+  en:["Se présenter et parler de sa famille","Commander au café","Demander son chemin en ville","Faire des courses","Parler de ses loisirs et de ses goûts","Raconter son week-end"],
+  es:["Se présenter","Commander à la cafétéria","Demander son chemin","Faire des courses au marché","Parler de ses loisirs","Parler de son collège"]};
+function renderOral(){
+  $("#orSetup").classList.remove("hide");$("#orRun").classList.add("hide");
+  $("#orLang").innerHTML=Object.entries(LANGS).map(([k,L])=>`<button type="button" class="chip" aria-pressed="${k===orLang}" data-l="${k}">${L.lab}</button>`).join("");
+  $("#orLang").onclick=e=>{const b=e.target.closest("[data-l]");if(b){orLang=b.dataset.l;renderOral()}};
+  const m=REF.find(x=>x.id===LANGS[orLang].mat);
+  $("#orComp").innerHTML='<option value="">Vocabulaire de tous les jours</option>'+(m?m.themes.map(t=>`<optgroup label="${esc(t.nom)}">${t.c.map(([id,nom])=>`<option value="${id}">${esc(nom)}</option>`).join("")}</optgroup>`).join(""):"");
+  $("#orScenes").innerHTML=SCENES[orLang].map((sc,i)=>`<button type="button" data-scene="${i}"><span>${esc(sc)}</span><small>${LANGS[orLang].lab}</small></button>`).join("");
+  const warn=!Rec?"Le micro n'est pas disponible dans ce navigateur : ouvre le carnet dans Chrome pour t'entraîner à parler.":!hasTTS?"La lecture à voix haute n'est pas disponible dans ce navigateur.":"";
+  $("#orWarn").textContent=warn;$("#orWarn").classList.toggle("hide",!warn);
+  $("#orRepeat").disabled=!Rec;
+}
+$("#orRepeat").onclick=()=>runRepeat(orLang,$("#orComp").value);
+$("#orScenes").onclick=e=>{const b=e.target.closest("[data-scene]");if(b)runTalk(orLang,SCENES[orLang][+b.dataset.scene])};
+function orOpen(){
+  $("#orSetup").classList.add("hide");const run=$("#orRun");run.classList.remove("hide");
+  openSub(()=>{stopRec();endSession();renderOral()});
+  return run;
+}
+const MIC='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+async function runRepeat(lang,compId){
+  const L=LANGS[lang],mat=L.mat,c=compId?COMP[compId]:null,run=orOpen();
+  run.innerHTML=`<div class="chatHead sub"><b>Répéter en ${L.nom}</b></div><p class="lead">Je prépare tes phrases…</p>`;
+  run.querySelector(".chatHead").prepend(backBtn("Oral"));
+  const prompt=`Propose 6 phrases courtes en ${L.nom} (4 à 9 mots), de niveau ${lang==="en"?"A2 (anglais en 5e)":"A1 (espagnol commencé en 5e)"}, ${c?`pour travailler : ${c.nom} (${c.notions})`:"sur le vocabulaire de tous les jours d'une élève de 5e"}, de la plus facile à la plus difficile.
+Écris les nombres en lettres, sans abréviation ni nom propre rare. Pas de doubles crochets dans ces phrases.
+Pour chaque phrase : sa traduction française, et un conseil de prononciation d'une phrase, en français, sur le son le plus difficile de la phrase.
+Réponds uniquement en JSON : {"phrases":[{"texte":"…","traduction":"…","conseil":"…"}]}`;
+  let ph;
+  try{
+    const r=await aiJson(base(mat),prompt);
+    ph=(r&&r.phrases||[]).filter(x=>x&&typeof x.texte==="string"&&x.texte.trim()).slice(0,6);
+    if(!ph.length)throw new Error("vide");
+  }catch(e){run.querySelector(".lead").textContent=e&&e.code?errMsg(e):"Je n'ai pas réussi à préparer les phrases. Réessaie.";return}
+  startSession("oral",mat,compId||"");if(cur){cur.total=ph.length;cur.score=0;cur.oral="repeter"}
+  let i=0,ok=0;
+  const show=()=>{
+    const p=ph[i];let tries=0,done=false;
+    run.innerHTML=`<div class="chatHead sub"><b>Répéter en ${L.nom} · phrase ${i+1} sur ${ph.length}</b></div>
+      <div class="qbar"><i style="width:${Math.round(100*i/ph.length)}%"></i></div>
+      <p class="orTarget"></p><p class="small orTr"></p>
+      <div class="row"><button class="btn ghost" type="button" id="orListen">${SPK} Écouter</button><button class="btn ghost" type="button" id="orSlow">${SPK} Écouter lentement</button><button class="btn mic" type="button" id="orMic">${MIC} À toi !</button></div>
+      <p class="heard" aria-live="polite"></p><div id="orRes"></div>`;
+    run.querySelector(".chatHead").prepend(backBtn("Oral"));
+    const tgt=run.querySelector(".orTarget");tgt.textContent=p.texte;run.querySelector(".orTr").textContent=p.traduction||"";
+    const heard=run.querySelector(".heard"),res=run.querySelector("#orRes"),mic=run.querySelector("#orMic");
+    $("#orListen").onclick=()=>say(p.texte,lang);$("#orSlow").onclick=()=>say(p.texte,lang,true);
+    say(p.texte,lang);
+    const next=()=>{i++;i<ph.length?show():finish()};
+    mic.onclick=async()=>{
+      if(done||recNow)return;
+      mic.classList.add("listen");mic.lastChild.textContent=" Je t'écoute…";heard.textContent="";res.innerHTML="";
+      let alts;
+      try{alts=await recognize(lang,t=>{heard.textContent="J'entends : "+t})}
+      catch(e){mic.classList.remove("listen");mic.lastChild.textContent=" À toi !";res.innerHTML=`<div class="expl"></div>`;res.firstChild.textContent=micMsg(e);return}
+      mic.classList.remove("listen");mic.lastChild.textContent=" Encore";
+      if(!alts.length){heard.textContent="Je n'ai rien entendu. Appuie sur le bouton, puis parle bien fort.";return}
+      const best=alts.map(a=>({a,r:compare(p.texte,a,lang)})).sort((x,y)=>y.r.score-x.r.score)[0];
+      heard.textContent="J'ai compris : « "+best.a+" »";tries++;
+      tgt.innerHTML=best.r.words.map((w,k)=>`<span class="w ${best.r.okW[k]?"ok":"ko"}">${esc(w)}</span>`).join(" ");
+      if(best.r.score>=.8){
+        done=true;ok++;if(cur)cur.score=ok;if(cur)cur.n++;if(compId)recordAnswer(compId,true);
+        res.innerHTML=`<div class="expl"><b>Bravo !</b> ${best.r.score<1?"Presque parfait : réécoute les mots en orange.":"Tout est bien prononcé."}</div><div class="row" style="margin-top:12px"><button class="btn" type="button" id="orNext">${i+1<ph.length?"Phrase suivante":"Voir mon résultat"}</button></div>`;
+        $("#orNext").onclick=next;
+      }else{
+        res.innerHTML=`<div class="expl"><b>Encore un petit effort.</b> <span></span></div><div class="row" style="margin-top:12px">${tries>=3?`<button class="btn ghost" type="button" id="orSkip">Passer à la suivante</button>`:""}</div>`;
+        res.querySelector("span").textContent="Réécoute la phrase, puis réessaie. Conseil : "+(p.conseil||"articule bien chaque mot.");
+        if($("#orSkip"))$("#orSkip").onclick=()=>{done=true;if(cur)cur.n++;if(compId)recordAnswer(compId,false);next()};
+      }
+    };
+  };
+  const finish=()=>{
+    if(compId)saveMaitrise();
+    endSession();
+    run.innerHTML=`<h2>${ok>=ph.length-1?"Superbe prononciation !":ok>=ph.length/2?"C'est bien parti !":"On continue à s'entraîner !"}</h2><p class="score">${ok}/${ph.length}</p><p class="lead">phrases bien prononcées</p><div class="row"><button class="btn" type="button" id="orAgain">Encore des phrases</button></div>`;
+    $("#orAgain").onclick=exitSub;
+  };
+  show();
+}
+function runTalk(lang,scene){
+  const L=LANGS[lang],mat=L.mat,run=orOpen();
+  startSession("oral",mat,"");if(cur)cur.oral="parler";
+  const system=base(mat)+`
+
+Mode « Parler » : jeu de rôle oral en ${L.nom}. Scène : ${scene}. Tu joues l'autre personnage (serveur, passant, vendeur, camarade…), adapté à la scène.
+- Ta réplique est lue à voix haute : écris-la en ${L.nom}, en 1 ou 2 phrases très simples de niveau ${lang==="en"?"A2":"A1"}, sans doubles crochets, et termine par une question pour qu'elle te réponde.
+- Si sa dernière réponse contient une erreur, ajoute APRÈS ta réplique une ligne qui commence par « Correction : », en français, avec la bonne phrase entre doubles crochets. Sinon, pas de ligne de correction.
+- Si elle ne comprend pas ou répond en français, redis ta réplique plus simplement et donne-lui le début de la réponse.
+- Au bout de 6 à 8 échanges, conclus la scène gentiment et félicite-la en français, avec un conseil.`;
+  run.innerHTML="";
+  const ch=makeChat(run,{mode:"oral",mat,comp:"",system,lang,guard:{mode:"oral",matiere:L.lab,sujet:"jeu de rôle en "+L.nom+" : "+scene,activite:"conversation orale en "+L.nom+" (jeu de rôle)"},
+    onReply:t=>{const spoken=t.split("\n").filter(l=>!/^\s*\(?\s*correction/i.test(l)).join(" ");say(spoken,lang)}});
+  const head=document.createElement("div");head.className="chatHead sub";
+  head.innerHTML=`<div><b>${esc(scene)}</b><div class="small">${L.lab} · réponds au micro ou par écrit</div></div>`;
+  head.prepend(backBtn("Oral"));run.prepend(head);
+  ch.send("Commençons la scène.","On commence !");
+  const mic=document.createElement("button");mic.type="button";mic.className="btn mic";mic.innerHTML=MIC+" Répondre au micro";
+  if(!Rec){mic.disabled=true;mic.title="Micro indisponible dans ce navigateur"}
+  mic.onclick=async()=>{
+    if(recNow)return;
+    mic.classList.add("listen");mic.lastChild.textContent=" Je t'écoute…";
+    try{
+      const alts=await recognize(lang,t=>{ch.ta.value=t});
+      const t=(alts[0]||"").trim();ch.ta.value="";
+      if(t)ch.send(t);else ch.ta.placeholder="Je n'ai rien entendu. Appuie sur le micro, puis parle bien fort.";
+    }catch(e){ch.ta.value="";ch.ta.placeholder=micMsg(e)}
+    finally{mic.classList.remove("listen");mic.lastChild.textContent=" Répondre au micro"}
+  };
+  const again=document.createElement("button");again.type="button";again.className="btn ghost";again.innerHTML=SPK+" Réécouter";
+  again.onclick=()=>{const last=[...run.querySelectorAll(".msg.a:not(.guard)")].pop();if(last){const t=last.innerText.split("\n").filter(l=>!/^\s*\(?\s*correction|signaler une erreur/i.test(l)).join(" ");say(t,lang)}};
+  ch.tools.prepend(mic,again);
+}
+
+/* ---------- Sauvegarde manuelle ---------- */
+$("#pBackup").onclick=async()=>{
+  const msg=$("#pBackupMsg");msg.textContent="Préparation…";
+  try{
+    const r=await api("/api/data?export=1");if(!r.ok)throw 0;
+    const blob=new Blob([await r.text()],{type:"application/json"});
+    const d=new Date(),day=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:"sauvegarde-carnet-"+day+".json"});
+    document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+    msg.textContent="Sauvegarde téléchargée.";
+  }catch(_){msg.textContent="Impossible pour le moment. Vérifie la connexion internet."}
+};
 
 /* ---------- Démarrage ---------- */
 function renderAll(){fillDv();renderHome();renderAp();renderRv();if(view==="parent")renderParent()}

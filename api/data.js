@@ -1,5 +1,5 @@
 // Lecture et écriture du suivi partagé entre les deux foyers.
-import { auth, deny, noCache, body, sb, familyCount } from "./_lib.js";
+import { auth, deny, noCache, body, sb, familyCount, exportAll } from "./_lib.js";
 
 const KEY_OK = /^(profil|parcours|maitrise:[0-9a-z]+:\d{4}-\d{4})$/;
 const MAX_BYTES = 200_000;
@@ -24,6 +24,11 @@ export default async function handler(req, res) {
   if (!parent) return deny(res);
 
   try {
+    if (req.method === "GET" && req.query && req.query.export === "1") {
+      res.setHeader("Content-Disposition", 'attachment; filename="sauvegarde-carnet.json"');
+      return res.status(200).json(await exportAll());
+    }
+
     if (req.method === "GET") {
       const [kv, sessions, signalements] = await Promise.all([
         sb("kv?select=k,v"),
