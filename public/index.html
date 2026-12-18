@@ -413,6 +413,9 @@ td.n{text-align:right;white-space:nowrap}
       <div class="row"><input type="text" id="pName" maxlength="30" style="max-width:260px"><button class="btn ghost" id="pNameOk" type="button">Enregistrer</button></div>
       <label class="f" for="pNew">Nouveau code parent (pour ce foyer)</label>
       <div class="row"><input type="password" id="pNew" inputmode="numeric" maxlength="8" style="max-width:160px" autocomplete="off"><button class="btn ghost" id="pNewOk" type="button">Changer le code</button><span class="small" id="pNewMsg" role="status"></span></div>
+      <label class="f" for="pResetMat">Remettre à zéro le suivi (par exemple après des essais)</label>
+      <div class="row"><select id="pResetMat" style="max-width:260px"></select><button class="btn ghost" id="pResetOk" type="button">Remettre à zéro</button><span class="small" id="pResetMsg" role="status"></span></div>
+      <p class="small">Efface la progression et le journal de l'année en cours pour ce choix. Ton espace « Mes langues » n'est pas touché.</p>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="pBackup" type="button">Télécharger une sauvegarde</button><span class="small" id="pBackupMsg" role="status"></span></div>
       <p class="small">Une sauvegarde automatique est aussi enregistrée chaque nuit sur GitHub, les jours où le carnet a servi.</p>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="pMoi" type="button">Ouvrir mon espace « Mes langues »</button></div>
@@ -961,7 +964,8 @@ async function hash(pin){
 }
 const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc",oral:"Oral",cartes:"Cartes"};
 function counts(R,M){const n={ok:0,mid:0,todo:0,none:0,total:0};R.matieres.forEach(m=>m.themes.forEach(t=>t.c.forEach(([id])=>{n[status(id,M)]++;n.total++})));return n}
-function renderParent(){
+function fillResetMat(){const sel=$("#pResetMat");if(!sel||sel.dataset.done===CUR.classe)return;sel.innerHTML='<option value="all">Toutes les matières</option>'+REF.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("");sel.dataset.done=CUR.classe}
+function renderParent(){fillResetMat();
   const has=!!S.profil.codes[PARENT];
   $("#pLock").classList.toggle("hide",parentOpen);$("#pDash").classList.toggle("hide",!parentOpen);
   $("#pLockTitle").textContent="Espace parent"+(PARENT&&FOYERS>1?" · "+cap(PARENT):"");
@@ -1130,16 +1134,41 @@ function toast(t){
 }
 document.addEventListener("click",e=>{const b=e.target.closest(".say");if(!b)return;e.preventDefault();b.classList.add("on");say(b.dataset.say,b.dataset.lang).then(()=>b.classList.remove("on"))});
 let recNow=null;
-function recognize(lang,onPartial){
+// Écoute patiente : le micro reste ouvert pendant les petites pauses (on cherche ses mots)
+// et ne s'arrête qu'après un vrai silence, ou quand on touche « J'ai fini ».
+function joinSeg(acc,seg){seg=seg.trim();if(!seg)return acc;if(!acc)return seg;const A=acc.toLowerCase(),B=seg.toLowerCase();if(B.startsWith(A))return seg;if(A.endsWith(B))return acc;return acc+" "+seg}
+function recognize(lang,onPartial,opt={}){
+  const SIL=opt.silence||4000,FIRST=opt.first||10000,MAX=opt.max||90000;
   return new Promise((ok,ko)=>{
     if(!Rec)return ko({code:"nosupport"});
     if(hasTTS)speechSynthesis.cancel();
-    const r=new Rec();recNow=r;r.lang=LANGS[lang].code;r.interimResults=true;r.maxAlternatives=3;r.continuous=false;
-    let alts=[],err=null;
-    r.onresult=e=>{const res=e.results[e.results.length-1];const t=[...e.results].map(x=>x[0].transcript).join(" ");if(onPartial)onPartial(t);if(res.isFinal)alts=[...res].map(a=>a.transcript)};
-    r.onerror=e=>{err=e.error};
-    r.onend=()=>{recNow=null;if(err&&err!=="no-speech"&&!alts.length)ko({code:err});else ok(alts)};
-    try{r.start()}catch(e){recNow=null;ko({code:"start"})}
+    const t0=Date.now();let acc="",lastAlts=[],r=null,stopped=false,ended=false,err=null,lastHeard=0,timer=null;
+    const ctl={finish(){stopped=true;try{r&&r.stop()}catch(_){};clearTimeout(timer);setTimeout(done,1500)},abort(){stopped=true;try{r&&r.abort()}catch(_){};done()}};
+    recNow=ctl;
+    function done(){if(ended)return;ended=true;clearTimeout(timer);if(recNow===ctl)recNow=null;
+      if(!acc&&err&&err!=="no-speech"&&err!=="aborted")return ko({code:err});
+      if(!acc)return ok([]);
+      const pre=lastAlts.length?acc.slice(0,Math.max(0,acc.length-lastAlts[0].length)).trim():"";
+      const alts=[acc,...lastAlts.slice(1).map(x=>(pre?pre+" ":"")+x.trim())];ok([...new Set(alts)]);
+    }
+    function arm(){clearTimeout(timer);const wait=lastHeard?SIL:FIRST;timer=setTimeout(()=>ctl.finish(),wait)}
+    function start(){
+      r=new Rec();r.lang=LANGS[lang].code;r.interimResults=true;r.maxAlternatives=3;r.continuous=true;
+      const base=acc;
+      r.onresult=e=>{lastHeard=Date.now();arm();
+        let fin="",interim="";
+        for(let i=0;i<e.results.length;i++){const x=e.results[i];if(x.isFinal){fin=joinSeg(fin,x[0].transcript);lastAlts=[...x].map(a=>a.transcript)}else interim+=x[0].transcript}
+        acc=joinSeg(base,fin);
+        if(onPartial)onPartial(joinSeg(acc,interim));
+      };
+      r.onerror=e=>{err=e.error;if(err==="not-allowed"||err==="service-not-allowed"||err==="network")stopped=true};
+      r.onend=()=>{
+        if(!stopped&&Date.now()-t0<MAX&&(!lastHeard||Date.now()-lastHeard<SIL)){try{start();return}catch(_){}}
+        done();
+      };
+      try{r.start()}catch(e){if(!acc){ended=true;clearTimeout(timer);recNow=null;ko({code:"start"})}else done()}
+    }
+    arm();start();
   });
 }
 const stopRec=()=>{try{if(recNow)recNow.abort()}catch(_){}recNow=null;if(hasTTS)speechSynthesis.cancel()};
@@ -1224,10 +1253,11 @@ Réponds uniquement en JSON : {"phrases":[{"texte":"…","traduction":"…","con
     say(p.texte,lang);
     const next=()=>{i++;i<ph.length?show():finish()};
     mic.onclick=async()=>{
-      if(done||recNow)return;
-      mic.classList.add("listen");mic.lastChild.textContent=" Je t'écoute…";heard.textContent="";res.innerHTML="";
+      if(recNow){recNow.finish();return}
+      if(done)return;
+      mic.classList.add("listen");mic.lastChild.textContent=" J'ai fini";heard.textContent="Je t'écoute… prends ton temps.";res.innerHTML="";
       let alts;
-      try{alts=await recognize(lang,t=>{heard.textContent="J'entends : "+t})}
+      try{alts=await recognize(lang,t=>{heard.textContent="J'entends : "+t},{silence:3000})}
       catch(e){mic.classList.remove("listen");mic.lastChild.textContent=" À toi !";res.innerHTML=`<div class="expl"></div>`;res.firstChild.textContent=micMsg(e);return}
       mic.classList.remove("listen");mic.lastChild.textContent=" Encore";
       if(!alts.length){heard.textContent="Je n'ai rien entendu. Appuie sur le bouton, puis parle bien fort.";return}
@@ -1276,10 +1306,10 @@ Mode « Parler » : jeu de rôle oral en ${L.nom}. Scène : ${scene}. Tu joues l
   const mic=document.createElement("button");mic.type="button";mic.className="btn mic";mic.innerHTML=MIC+" Répondre au micro";
   if(!Rec){mic.disabled=true;mic.title="Micro indisponible dans ce navigateur"}
   mic.onclick=async()=>{
-    if(recNow)return;
-    mic.classList.add("listen");mic.lastChild.textContent=" Je t'écoute…";
+    if(recNow){recNow.finish();return}
+    mic.classList.add("listen");mic.lastChild.textContent=" J'ai fini";ch.ta.placeholder="Je t'écoute… prends ton temps, puis touche « J'ai fini ».";
     try{
-      const alts=await recognize(lang,t=>{ch.ta.value=t});
+      const alts=await recognize(lang,t=>{ch.ta.value=t},{silence:6000,first:12000});
       const t=(alts[0]||"").trim();ch.ta.value="";
       if(t)ch.send(t);else ch.ta.placeholder="Je n'ai rien entendu. Appuie sur le micro, puis parle bien fort.";
     }catch(e){ch.ta.value="";ch.ta.placeholder=micMsg(e)}
@@ -1431,8 +1461,8 @@ $("#moReview").onclick=()=>{
     $("#moShow").onclick=reveal;$("#moSay").onclick=()=>say(c.cible,l);$("#moSlow").onclick=()=>say(c.cible,l,true);
     const mic=$("#moMic");if(!Rec)mic.classList.add("hide");
     mic.onclick=async()=>{
-      if(recNow)return;mic.classList.add("listen");
-      try{const alts=await recognize(l,t=>{run.querySelector(".heard").textContent="J'entends : "+t});
+      if(recNow){recNow.finish();return}mic.classList.add("listen");run.querySelector(".heard").textContent="Je t'écoute… prends ton temps (touche à nouveau le micro quand tu as fini).";
+      try{const alts=await recognize(l,t=>{run.querySelector(".heard").textContent="J'entends : "+t},{silence:3500});
         const best=alts.map(a=>({a,r:compare(c.cible,a,l)})).sort((x,y)=>y.r.score-x.r.score)[0];
         run.querySelector(".heard").textContent=best?("J'ai compris : « "+best.a+" »"+(best.r.score>=.8?" — bien dit !":"")):"Je n'ai rien entendu.";
       }catch(e){run.querySelector(".heard").textContent=micMsg(e)}
@@ -1452,6 +1482,17 @@ $("#moReview").onclick=()=>{
 showMoiTab();
 
 /* ---------- Sauvegarde manuelle ---------- */
+$("#pResetOk").onclick=async()=>{
+  const sel=$("#pResetMat"),mat=sel.value,lab=sel.options[sel.selectedIndex].text,msg=$("#pResetMsg");
+  if(!confirm("Remettre à zéro : "+lab+" ("+CUR.classe+", "+CUR.annee+") ?\nLa progression et le journal correspondants seront effacés sur tous les appareils."))return;
+  msg.textContent="Remise à zéro…";
+  try{
+    const r=await api("/api/data",{method:"POST",body:JSON.stringify({op:"reset",classe:CUR.classe,annee:CUR.annee,mat})});if(!r.ok)throw 0;
+    const j=await r.json();S.maitrise=j.v||{};S.kv[mkey(CUR)]=S.maitrise;
+    S.sessions=S.sessions.filter(x=>x.profil==="adulte"||x.classe!==CUR.classe||x.annee!==CUR.annee||(mat!=="all"&&x.mat!==mat));
+    msg.textContent="C'est fait.";renderParent();
+  }catch(_){msg.textContent="Ça n'a pas marché. Vérifie la connexion internet."}
+};
 $("#pBackup").onclick=async()=>{
   const msg=$("#pBackupMsg");msg.textContent="Préparation…";
   try{
