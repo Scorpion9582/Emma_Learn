@@ -28,6 +28,8 @@ button{cursor:pointer}
 <style>
 #veil{position:fixed;inset:0;z-index:50;background:var(--bg);display:grid;place-items:center;padding:24px;text-align:center}
 #veil .box{max-width:420px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,40px);opacity:0;pointer-events:none;z-index:60;max-width:min(520px,92vw);background:#1f2937;color:#fff;padding:12px 16px;border-radius:12px;font-size:15px;line-height:1.4;box-shadow:0 6px 24px rgba(0,0,0,.25);transition:.25s}
+#toast.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
 #veil h2{font-size:30px;margin:18px 0 6px}
 #veil p{color:var(--muted);margin:0}
 .spin{width:64px;height:64px;margin:auto;border-radius:50%;border:7px solid var(--blues);border-top-color:var(--blue);animation:sp 1s linear infinite}
@@ -1099,12 +1101,32 @@ function pickVoice(lang){
   const norm=v=>v.lang.replace("_","-").toLowerCase(),pre=want.slice(0,2);
   return vs.find(v=>norm(v)===want)||(LANGS[lang].alt&&vs.find(v=>norm(v)===LANGS[lang].alt))||vs.find(v=>norm(v).startsWith(pre));
 }
+const keepU=[];let ttsWarned=0;
+function ttsHint(lang){
+  if(Date.now()-ttsWarned<20000)return;ttsWarned=Date.now();
+  const n=LANGS[lang]?LANGS[lang].nom:"";
+  toast("Pas de son ? Monte le volume « multimédia » et vérifie que le mode silencieux est coupé. Si ça ne parle toujours pas, il manque peut-être la voix "+n+" sur cet appareil : Paramètres > Gestion globale > Synthèse vocale (Android) ou Paramètres > Heure et langue > Voix (Windows).");
+}
 function say(text,lang,slow){
   if(!hasTTS||!LANGS[lang])return Promise.resolve();
-  speechSynthesis.cancel();
+  const busy=speechSynthesis.speaking||speechSynthesis.pending;
+  if(busy)speechSynthesis.cancel();
   const u=new SpeechSynthesisUtterance(String(text).replace(/\[\[|\]\]|\*\*/g,""));
-  u.lang=LANGS[lang].code;const v=pickVoice(lang);if(v)u.voice=v;u.rate=slow?.7:.95;
-  return new Promise(r=>{u.onend=r;u.onerror=r;speechSynthesis.speak(u)});
+  u.lang=LANGS[lang].code;const v=pickVoice(lang);if(v)u.voice=v;u.rate=slow?.7:.95;u.volume=1;
+  keepU.push(u);if(keepU.length>5)keepU.shift();
+  return new Promise(r=>{
+    let started=false,done=false;
+    const fin=()=>{if(done)return;done=true;clearTimeout(w);r()};
+    u.onstart=()=>{started=true};
+    u.onend=fin;
+    u.onerror=e=>{if(e&&(e.error==="interrupted"||e.error==="canceled"))return fin();ttsHint(lang);fin()};
+    const w=setTimeout(()=>{if(!started){ttsHint(lang);try{speechSynthesis.cancel()}catch(_){}fin()}},4000);
+    setTimeout(()=>{try{speechSynthesis.resume();speechSynthesis.speak(u)}catch(_){ttsHint(lang);fin()}},busy?120:0);
+  });
+}
+function toast(t){
+  let el=$("#toast");if(!el){el=document.createElement("div");el.id="toast";el.setAttribute("role","status");document.body.appendChild(el);el.onclick=()=>el.classList.remove("on")}
+  el.textContent=t;el.classList.add("on");clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove("on"),9000);
 }
 document.addEventListener("click",e=>{const b=e.target.closest(".say");if(!b)return;e.preventDefault();b.classList.add("on");say(b.dataset.say,b.dataset.lang).then(()=>b.classList.remove("on"))});
 let recNow=null;
