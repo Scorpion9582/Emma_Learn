@@ -66,6 +66,9 @@ label.f{display:block;font-weight:700;margin:12px 0 6px}
 input[type=text],input[type=password],select,textarea{width:100%;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper)}
 textarea{min-height:110px;resize:vertical}
 .small{font-size:14px;color:var(--muted)}
+#pResetComps{margin:8px 0;max-height:260px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 10px}
+#pResetComps label{display:flex;gap:10px;align-items:flex-start;padding:7px 0;font-size:15px;cursor:pointer}
+#pResetComps input{width:20px;height:20px;flex:none;margin-top:1px}
 .keys{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .keys button{min-width:40px;min-height:38px;border:2px solid var(--line);background:var(--paper);border-radius:9px;font-weight:700;font-size:17px}
 @media print{body>*:not(#bilanPrint){display:none!important}#bilanPrint{display:block!important}}
@@ -415,7 +418,8 @@ td.n{text-align:right;white-space:nowrap}
       <div class="row"><input type="password" id="pNew" inputmode="numeric" maxlength="8" style="max-width:160px" autocomplete="off"><button class="btn ghost" id="pNewOk" type="button">Changer le code</button><span class="small" id="pNewMsg" role="status"></span></div>
       <label class="f" for="pResetMat">Remettre à zéro le suivi (par exemple après des essais)</label>
       <div class="row"><select id="pResetMat" style="max-width:260px"></select><button class="btn ghost" id="pResetOk" type="button">Remettre à zéro</button><span class="small" id="pResetMsg" role="status"></span></div>
-      <p class="small">Efface la progression et le journal de l'année en cours pour ce choix. Ton espace « Mes langues » n'est pas touché.</p>
+      <div id="pResetComps" class="hide"></div>
+      <p class="small">Efface la progression et le journal de l'année en cours pour ce choix. Pour une matière, tu peux cocher seulement certaines notions. Ton espace « Mes langues » n'est pas touché.</p>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="pBackup" type="button">Télécharger une sauvegarde</button><span class="small" id="pBackupMsg" role="status"></span></div>
       <p class="small">Une sauvegarde automatique est aussi enregistrée chaque nuit sur GitHub, les jours où le carnet a servi.</p>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="pMoi" type="button">Ouvrir mon espace « Mes langues »</button></div>
@@ -964,7 +968,17 @@ async function hash(pin){
 }
 const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc",oral:"Oral",cartes:"Cartes"};
 function counts(R,M){const n={ok:0,mid:0,todo:0,none:0,total:0};R.matieres.forEach(m=>m.themes.forEach(t=>t.c.forEach(([id])=>{n[status(id,M)]++;n.total++})));return n}
-function fillResetMat(){const sel=$("#pResetMat");if(!sel||sel.dataset.done===CUR.classe)return;sel.innerHTML='<option value="all">Toutes les matières</option>'+REF.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("");sel.dataset.done=CUR.classe}
+function fillResetMat(){const sel=$("#pResetMat");if(!sel)return;if(sel.dataset.done!==CUR.classe){sel.innerHTML='<option value="all">Toutes les matières</option>'+REF.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("");sel.dataset.done=CUR.classe}fillResetComps()}
+function fillResetComps(){
+  const mat=$("#pResetMat").value,box=$("#pResetComps"),btn=$("#pResetOk");
+  if(mat==="all"){box.classList.add("hide");box.innerHTML="";btn.textContent="Remettre à zéro";return}
+  const used=new Set([...Object.keys(S.maitrise),...S.sessions.filter(x=>x.profil!=="adulte"&&x.classe===CUR.classe&&x.annee===CUR.annee).map(x=>x.comp)]);
+  const ids=Object.keys(COMP).filter(id=>COMP[id].mat===mat&&used.has(id));
+  box.classList.remove("hide");
+  box.innerHTML=ids.length?'<p class="small" style="margin:4px 0">Notions déjà travaillées (coche celles à effacer, ou aucune pour toute la matière) :</p>'+ids.map(id=>`<label><input type="checkbox" value="${esc(id)}"><span>${esc(COMP[id].nom)} <span class="small">— ${esc(STAT[status(id)])}</span></span></label>`).join(""):'<p class="small" style="margin:4px 0">Aucune notion travaillée dans cette matière pour l\'instant.</p>';
+  const upd=()=>{const n=box.querySelectorAll("input:checked").length;btn.textContent=n?"Effacer "+n+" notion"+(n>1?"s":""):"Remettre à zéro"};
+  box.onchange=upd;upd();
+}
 function renderParent(){fillResetMat();
   const has=!!S.profil.codes[PARENT];
   $("#pLock").classList.toggle("hide",parentOpen);$("#pDash").classList.toggle("hide",!parentOpen);
@@ -1482,14 +1496,17 @@ $("#moReview").onclick=()=>{
 showMoiTab();
 
 /* ---------- Sauvegarde manuelle ---------- */
+$("#pResetMat").onchange=fillResetComps;
 $("#pResetOk").onclick=async()=>{
   const sel=$("#pResetMat"),mat=sel.value,lab=sel.options[sel.selectedIndex].text,msg=$("#pResetMsg");
-  if(!confirm("Remettre à zéro : "+lab+" ("+CUR.classe+", "+CUR.annee+") ?\nLa progression et le journal correspondants seront effacés sur tous les appareils."))return;
+  const comps=mat==="all"?[]:[...$("#pResetComps").querySelectorAll("input:checked")].map(x=>x.value);
+  const what=comps.length?(comps.length===1?"la notion « "+COMP[comps[0]].nom+" »":comps.length+" notions de "+lab):lab;
+  if(!confirm("Remettre à zéro : "+what+" ("+CUR.classe+", "+CUR.annee+") ?\nLa progression et le journal correspondants seront effacés sur tous les appareils."))return;
   msg.textContent="Remise à zéro…";
   try{
-    const r=await api("/api/data",{method:"POST",body:JSON.stringify({op:"reset",classe:CUR.classe,annee:CUR.annee,mat})});if(!r.ok)throw 0;
+    const r=await api("/api/data",{method:"POST",body:JSON.stringify({op:"reset",classe:CUR.classe,annee:CUR.annee,mat,...(comps.length?{comps}:{})})});if(!r.ok)throw 0;
     const j=await r.json();S.maitrise=j.v||{};S.kv[mkey(CUR)]=S.maitrise;
-    S.sessions=S.sessions.filter(x=>x.profil==="adulte"||x.classe!==CUR.classe||x.annee!==CUR.annee||(mat!=="all"&&x.mat!==mat));
+    S.sessions=S.sessions.filter(x=>x.profil==="adulte"||x.classe!==CUR.classe||x.annee!==CUR.annee||(comps.length?!comps.includes(x.comp):(mat!=="all"&&x.mat!==mat)));
     msg.textContent="C'est fait.";renderParent();
   }catch(_){msg.textContent="Ça n'a pas marché. Vérifie la connexion internet."}
 };

@@ -84,6 +84,10 @@ export default async function handler(req, res) {
       // efface la maîtrise et les séances de l'élève, garde l'espace adulte.
       if (b.op === "reset") {
         const classe = String(b.classe || ""), annee = String(b.annee || ""), mat = String(b.mat || "");
+        const comps = Array.isArray(b.comps) ? b.comps.map(String) : null;
+        if (comps && (!comps.length || comps.length > 200 || !comps.every((c) => /^[a-z]{2}-[0-9a-z-]{1,30}$/.test(c)))) {
+          return res.status(400).json({ error: "Notions refusées." });
+        }
         if (!/^[0-9a-z]+$/.test(classe) || !/^\d{4}-\d{4}$/.test(annee) || !/^(all|[a-z]{2})$/.test(mat)) {
           return res.status(400).json({ error: "Remise à zéro refusée." });
         }
@@ -91,7 +95,8 @@ export default async function handler(req, res) {
         const cur = await sb("kv?select=v&k=eq." + encodeURIComponent(k));
         const old = (cur && cur[0] && cur[0].v) || {};
         const v = {};
-        if (mat !== "all") for (const [id, m] of Object.entries(old)) if (!id.startsWith(mat + "-")) v[id] = m;
+        if (comps) for (const [id, m] of Object.entries(old)) { if (!comps.includes(id)) v[id] = m; }
+        else if (mat !== "all") for (const [id, m] of Object.entries(old)) if (!id.startsWith(mat + "-")) v[id] = m;
         await sb("kv?on_conflict=k", {
           method: "POST",
           prefer: "resolution=merge-duplicates,return=minimal",
@@ -99,7 +104,8 @@ export default async function handler(req, res) {
         });
         let f = "events?kind=eq.session&data->>classe=eq." + encodeURIComponent(classe) +
           "&data->>annee=eq." + encodeURIComponent(annee) + "&data->>profil=is.null";
-        if (mat !== "all") f += "&data->>mat=eq." + mat;
+        if (comps) f += "&data->>comp=in.(" + comps.map((c) => '"' + c + '"').join(",") + ")";
+        else if (mat !== "all") f += "&data->>mat=eq." + mat;
         await sb(f, { method: "DELETE", prefer: "return=minimal" });
         return res.status(200).json({ ok: true, v });
       }
