@@ -77,6 +77,14 @@ L'onglet **Oral** propose deux exercices :
 
 Dans les cours et les quiz d'anglais et d'espagnol, les mots étrangers sont surlignés : un appui les fait entendre. La voix et la reconnaissance vocale sont celles du navigateur (Chrome) ; la reconnaissance passe par les serveurs de Google, et l'app ne garde que le texte reconnu, jamais le son.
 
+### Espace adulte « Mes langues »
+Un espace personnel pour le parent, séparé du suivi de l'élève : **anglais du Canada** (voix et micro en anglais canadien, orthographe et vocabulaire canadiens) et **allemand** (départ de zéro).
+- **Cartes du jour** : des expressions à retrouver, qui reviennent de plus en plus espacées (répétition espacée) selon la réponse donnée : « Je ne savais pas », « Difficile », « Je savais » ou « Facile ».
+- **Ajouter des expressions** par thème (voyage, grammaire clé, vie au Canada, travail…).
+- **Comprendre un point** (par exemple *can / could / would / should*), **Répéter** et **Parler** avec des scènes de voyage et de travail.
+- Pour l'ouvrir : espace parent > **Ouvrir mon espace « Mes langues »**. L'onglet **Mes langues** apparaît ensuite sur cet appareil seulement. Il est protégé par le code parent.
+- Les thèmes sont dans `public/ref/adulte.js`.
+
 ### Passer en classe supérieure
 Dans l'espace parent, rubrique **Année scolaire**, à partir de juillet : **Passer en 4e** ou **Rester en 5e**. L'année est archivée, son bilan reste imprimable, et les notions fragiles sont proposées « À consolider ».
 Pour ajouter une classe : créer `public/ref/4e.js` sur le modèle de `5e.js`, puis l'ajouter dans `index.html` à côté de `<script src="/ref/5e.js">`.

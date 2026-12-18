@@ -1,7 +1,7 @@
 // Lecture et écriture du suivi partagé entre les deux foyers.
 import { auth, deny, noCache, body, sb, familyCount, exportAll } from "./_lib.js";
 
-const KEY_OK = /^(profil|parcours|maitrise:[0-9a-z]+:\d{4}-\d{4})$/;
+const KEY_OK = /^(profil|parcours|maitrise:[0-9a-z]+:\d{4}-\d{4}|adulte:[a-z]{2})$/;
 const MAX_BYTES = 200_000;
 
 function stamp(m) {

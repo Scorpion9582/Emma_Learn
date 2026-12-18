@@ -79,6 +79,7 @@ textarea{min-height:110px;resize:vertical}
     <button data-v="devoirs">Devoirs</button>
     <button data-v="reviser">Réviser</button>
     <button data-v="oral">Oral</button>
+    <button data-v="moi" class="hide" id="navMoi">Mes langues</button>
     <button data-v="parent">Parent</button>
   </nav>
 </div></header>
@@ -312,6 +313,55 @@ td.n{text-align:right;white-space:nowrap}
   <div class="sheet hide" id="orRun"></div>
 </section>
 
+<style>
+.card{border:2px solid var(--line);border-radius:16px;padding:20px;text-align:center}
+.card .fr{font:700 clamp(22px,4vw,30px)/1.25 "Baloo 2",Nunito,sans-serif;margin:6px 0}
+.card .cible{font:700 clamp(24px,4.5vw,34px)/1.25 "Baloo 2",Nunito,sans-serif;color:var(--blue);margin:14px 0 6px}
+.card .ex{margin:8px 0}.card .note{color:var(--muted);font-size:15px}
+.grades{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px}
+@media(min-width:700px){.grades{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.grades .btn small{display:block;font-weight:600;opacity:.8;font-size:12px}
+.g0{background:var(--red)!important}.g1{background:var(--todo)!important}.g2{background:var(--mid)!important}.g3{background:var(--ok)!important}
+.chips2{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<section id="v-moi" class="hide">
+  <div class="sheet" id="moLock">
+    <h2>Mes langues</h2>
+    <p class="lead">Ton espace personnel pour apprendre l'anglais du Canada et l'allemand. Il est protégé par ton code parent et séparé du suivi de ta fille.</p>
+    <form class="pinform" id="moForm">
+      <label class="f" for="moIn">Code parent</label>
+      <input type="password" id="moIn" inputmode="numeric" maxlength="8" autocomplete="off">
+      <div class="row" style="margin-top:12px"><button class="btn" type="submit">Ouvrir</button><span class="small" id="moErr" role="alert"></span></div>
+    </form>
+  </div>
+  <div id="moMain" class="hide">
+    <div class="sheet" id="moSetup">
+      <h2 id="moTitle">Mes langues</h2>
+      <div class="row" id="moLang" role="group" aria-label="Langue"></div>
+      <div class="kpis" id="moKpis"></div>
+      <h3>Mes cartes du jour</h3>
+      <p class="small" style="margin-top:0">Chaque expression revient juste au moment où tu allais l'oublier : le lendemain, puis quelques jours après, puis de plus en plus espacée. 10 minutes par jour suffisent.</p>
+      <div class="row"><button class="btn" id="moReview" type="button">Réviser</button><span class="small" id="moReviewTxt"></span></div>
+      <h3>Ajouter des expressions</h3>
+      <div class="row"><select id="moTheme" style="max-width:440px" aria-label="Thème des expressions"></select><button class="btn ghost" id="moAdd" type="button">Ajouter 10 expressions</button><span class="small" id="moAddTxt" role="status"></span></div>
+      <h3>Comprendre un point</h3>
+      <div id="moPick"></div>
+      <form id="moFree" class="row" style="margin-top:10px">
+        <label class="hide" for="moFreeIn">Ta question</label>
+        <input type="text" id="moFreeIn" maxlength="200" style="max-width:440px" placeholder="Ta question, par exemple : quand dire could plutôt que can ?">
+        <button class="btn ghost" type="submit">Demander</button>
+      </form>
+      <h3>Répéter</h3>
+      <p class="small" style="margin-top:0">Je lis une phrase, tu la répètes au micro : les mots compris s'affichent en vert.</p>
+      <div class="row"><select id="moRepTheme" style="max-width:440px" aria-label="Thème des phrases"></select><button class="btn" id="moRepeat" type="button">Commencer · 6 phrases</button></div>
+      <h3>Parler</h3>
+      <p class="small" style="margin-top:0">Une scène jouée : je te parle à voix haute, tu réponds au micro.</p>
+      <div class="sugg" id="moScenes"></div>
+    </div>
+    <div class="sheet hide" id="moRun"></div>
+  </div>
+</section>
+
 <section id="v-parent" class="hide">
   <div class="sheet" id="pLock">
     <h2 id="pLockTitle">Espace parent</h2>
@@ -363,6 +413,7 @@ td.n{text-align:right;white-space:nowrap}
       <div class="row"><input type="password" id="pNew" inputmode="numeric" maxlength="8" style="max-width:160px" autocomplete="off"><button class="btn ghost" id="pNewOk" type="button">Changer le code</button><span class="small" id="pNewMsg" role="status"></span></div>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="pBackup" type="button">Télécharger une sauvegarde</button><span class="small" id="pBackupMsg" role="status"></span></div>
       <p class="small">Une sauvegarde automatique est aussi enregistrée chaque nuit sur GitHub, les jours où le carnet a servi.</p>
+      <div class="row" style="margin-top:16px"><button class="btn ghost" id="pMoi" type="button">Ouvrir mon espace « Mes langues »</button></div>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="pLockBtn" type="button">Verrouiller l'espace parent</button></div>
       <p class="small" style="margin-top:16px" id="pSources"></p>
       <p class="small" id="pVersion"></p>
@@ -382,6 +433,7 @@ td.n{text-align:right;white-space:nowrap}
 <div id="bilanPrint"></div>
 
 <script src="/ref/5e.js"></script>
+<script src="/ref/adulte.js"></script>
 <script>
 {
 /* ---------- Lien du foyer ---------- */
@@ -619,7 +671,8 @@ function go(v){
   if(v!==view){stopRec();if(subClose){const f=subClose;subClose=null;f()}if(location.hash==="#cours"){try{history.replaceState(null,"",location.pathname+location.search)}catch(_){}}endSession()}
   view=v;
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
-  ["accueil","apprendre","devoirs","reviser","oral","parent"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));
+  ["accueil","apprendre","devoirs","reviser","oral","moi","parent"].forEach(x=>$("#v-"+x).classList.toggle("hide",x!==v));
+  if(v==="moi")renderMoi();
   if(v==="oral")renderOral();
   if(v==="accueil")renderHome();
   if(v==="parent")renderParent();
@@ -904,7 +957,7 @@ async function hash(pin){
   const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("carnet:"+PARENT+":"+pin));
   return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
 }
-const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc",oral:"Oral"};
+const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc",oral:"Oral",cartes:"Cartes"};
 function counts(R,M){const n={ok:0,mid:0,todo:0,none:0,total:0};R.matieres.forEach(m=>m.themes.forEach(t=>t.c.forEach(([id])=>{n[status(id,M)]++;n.total++})));return n}
 function renderParent(){
   const has=!!S.profil.codes[PARENT];
@@ -915,7 +968,8 @@ function renderParent(){
   if(!parentOpen)return;
   const p=S.profil.prenom||"l'élève";
   $("#pTitle").textContent="Suivi de "+p+" · "+CUR.classe;
-  const wk=S.sessions.filter(s=>Date.now()-s.t<7*864e5);
+  const kidS=S.sessions.filter(s=>s.profil!=="adulte");
+  const wk=kidS.filter(s=>Date.now()-s.t<7*864e5);
   const mins=wk.reduce((a,s)=>a+(s.duree||0),0);
   const qa=wk.filter(s=>s.total),ok=qa.reduce((a,s)=>a+s.score,0),tot=qa.reduce((a,s)=>a+s.total,0);
   const days=new Set(wk.map(s=>new Date(s.t).toDateString())).size;
@@ -927,7 +981,7 @@ function renderParent(){
   const pins=S.profil.pins||[];
   $("#pList").innerHTML=REF.map(m=>`<h3>${esc(m.nom)}</h3>`+m.themes.map(t=>t.c.map(([id,nom])=>{const r=rate(id);return `<div class="th"><div class="lab"><span class="dot s-${status(id)}"></span><span>${esc(nom)}<br><span class="small">${esc(t.nom)} · ${STAT[status(id)]}${r!==null?" · "+r+" %":""}</span></span></div><button type="button" class="star" data-pin="${id}" aria-pressed="${pins.includes(id)}">${pins.includes(id)?"Proposée":"Proposer"}</button></div>`}).join("")).join("")).join("");
   const what=s=>{const C=s.classe&&s.classe!==CUR.classe?buildComp(s.classe):COMP;const ids=String(s.comp||"").split(",").filter(id=>C[id]);const m=REF.find(x=>x.id===s.mat);return ids.length?ids.map(id=>C[id].nom).join(", "):(m?m.nom+(s.lecon?" · leçon en photo":""):"")};
-  $("#pLog").innerHTML=S.sessions.length?`<table class="stack"><thead><tr><th>Date</th>${FOYERS>1?"<th>Chez</th>":""}<th>Activité</th><th>Sur</th><th>Durée</th><th>Score</th><th>Hors sujet</th></tr></thead><tbody>${S.sessions.slice(0,30).map(s=>`<tr><td>${esc(new Date(s.t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</td>${FOYERS>1?`<td>${esc(cap(s.parent||""))}</td>`:""}<td>${esc(MLAB[s.mode]||s.mode)}</td><td>${esc(what(s))}</td><td class="n">${esc(s.duree)} min</td><td class="n">${s.total?esc(s.score+"/"+s.total):""}</td><td class="n">${s.horsSujet?esc(s.horsSujet):""}</td></tr>`).join("")}</tbody></table>`:'<p class="small">Aucune séance pour l\'instant.</p>';
+  $("#pLog").innerHTML=kidS.length?`<table class="stack"><thead><tr><th>Date</th>${FOYERS>1?"<th>Chez</th>":""}<th>Activité</th><th>Sur</th><th>Durée</th><th>Score</th><th>Hors sujet</th></tr></thead><tbody>${kidS.slice(0,30).map(s=>`<tr><td>${esc(new Date(s.t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</td>${FOYERS>1?`<td>${esc(cap(s.parent||""))}</td>`:""}<td>${esc(MLAB[s.mode]||s.mode)}</td><td>${esc(what(s))}</td><td class="n">${esc(s.duree)} min</td><td class="n">${s.total?esc(s.score+"/"+s.total):""}</td><td class="n">${s.horsSujet?esc(s.horsSujet):""}</td></tr>`).join("")}</tbody></table>`:'<p class="small">Aucune séance pour l\'instant.</p>';
   $("#pRep").innerHTML=S.signalements.length?S.signalements.slice(0,15).map(r=>`<details style="border-bottom:1px solid var(--line);padding:8px 0"><summary>${esc(new Date(r.t).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))} · ${esc(MLAB[r.mode]||r.mode)}${COMP[r.comp]?" · "+esc(COMP[r.comp].nom):""}${r.parent?" · chez "+esc(cap(r.parent)):""}</summary><p class="small" style="white-space:pre-line">${esc(r.extrait)}</p></details>`).join(""):'<p class="small">Aucune erreur signalée.</p>';
   $("#pName").value=S.profil.prenom||"";
   const R=window.REFS[CUR.classe];
@@ -1035,14 +1089,15 @@ $("#installBtn").onclick=async()=>{if(!deferredInstall)return;deferredInstall.pr
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});
 
 /* ---------- Voix et micro (anglais, espagnol) ---------- */
-const LANGS={en:{mat:"an",nom:"anglais",code:"en-GB",lab:"Anglais"},es:{mat:"es",nom:"espagnol",code:"es-ES",lab:"Espagnol"}};
+const LANGS={en:{mat:"an",nom:"anglais",code:"en-GB",lab:"Anglais"},es:{mat:"es",nom:"espagnol",code:"es-ES",lab:"Espagnol"},ca:{mat:"ca",nom:"anglais",code:"en-CA",alt:"en-us",lab:"Anglais (Canada)"},de:{mat:"de",nom:"allemand",code:"de-DE",lab:"Allemand"}};
 const langOf=mat=>mat==="an"?"en":mat==="es"?"es":null;
 const hasTTS="speechSynthesis" in window;
 const Rec=window.SpeechRecognition||window.webkitSpeechRecognition;
 if(hasTTS){try{speechSynthesis.getVoices();speechSynthesis.addEventListener("voiceschanged",()=>speechSynthesis.getVoices())}catch(_){}}
 function pickVoice(lang){
   const vs=hasTTS?speechSynthesis.getVoices():[],want=LANGS[lang].code.toLowerCase(),base2=lang;
-  return vs.find(v=>v.lang.replace("_","-").toLowerCase()===want)||vs.find(v=>v.lang.toLowerCase().startsWith(base2));
+  const norm=v=>v.lang.replace("_","-").toLowerCase(),pre=want.slice(0,2);
+  return vs.find(v=>norm(v)===want)||(LANGS[lang].alt&&vs.find(v=>norm(v)===LANGS[lang].alt))||vs.find(v=>norm(v).startsWith(pre));
 }
 function say(text,lang,slow){
   if(!hasTTS||!LANGS[lang])return Promise.resolve();
@@ -1075,8 +1130,8 @@ function micMsg(e){
 }
 const CONTR={"i'm":"i am","you're":"you are","he's":"he is","she's":"she is","it's":"it is","we're":"we are","they're":"they are","don't":"do not","doesn't":"does not","didn't":"did not","can't":"cannot","isn't":"is not","aren't":"are not","wasn't":"was not","won't":"will not","i'll":"i will","let's":"let us","what's":"what is","there's":"there is","i've":"i have","i'd":"i would","that's":"that is"};
 function subToks(w,lang){
-  let x=w.toLowerCase().replace(/’/g,"'").replace(/[.,!?¿¡;:"«»()]/g,"");
-  const parts=lang==="en"&&CONTR[x]?CONTR[x].split(" "):[x];
+  let x=w.toLowerCase().replace(/’/g,"'").replace(/ß/g,"ss").replace(/[.,!?¿¡;:"«»()„“]/g,"");
+  const parts=(lang==="en"||lang==="ca")&&CONTR[x]?CONTR[x].split(" "):[x];
   return parts.map(y=>y.normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]/g,"")).filter(Boolean);
 }
 // Compare la phrase attendue avec ce que la reconnaissance a compris : mots trouvés dans le bon ordre.
@@ -1099,7 +1154,7 @@ const SCENES={
   es:["Se présenter","Commander à la cafétéria","Demander son chemin","Faire des courses au marché","Parler de ses loisirs","Parler de son collège"]};
 function renderOral(){
   $("#orSetup").classList.remove("hide");$("#orRun").classList.add("hide");
-  $("#orLang").innerHTML=Object.entries(LANGS).map(([k,L])=>`<button type="button" class="chip" aria-pressed="${k===orLang}" data-l="${k}">${L.lab}</button>`).join("");
+  $("#orLang").innerHTML=Object.entries(LANGS).filter(([k])=>k==="en"||k==="es").map(([k,L])=>`<button type="button" class="chip" aria-pressed="${k===orLang}" data-l="${k}">${L.lab}</button>`).join("");
   $("#orLang").onclick=e=>{const b=e.target.closest("[data-l]");if(b){orLang=b.dataset.l;renderOral()}};
   const m=REF.find(x=>x.id===LANGS[orLang].mat);
   $("#orComp").innerHTML='<option value="">Vocabulaire de tous les jours</option>'+(m?m.themes.map(t=>`<optgroup label="${esc(t.nom)}">${t.c.map(([id,nom])=>`<option value="${id}">${esc(nom)}</option>`).join("")}</optgroup>`).join(""):"");
@@ -1116,21 +1171,22 @@ function orOpen(){
   return run;
 }
 const MIC='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
-async function runRepeat(lang,compId){
-  const L=LANGS[lang],mat=L.mat,c=compId?COMP[compId]:null,run=orOpen();
+async function runRepeat(lang,compId,ctx){
+  ctx=ctx||KID;
+  const L=LANGS[lang],mat=L.mat,c=compId?COMP[compId]:null,run=ctx.open();
   run.innerHTML=`<div class="chatHead sub"><b>Répéter en ${L.nom}</b></div><p class="lead">Je prépare tes phrases…</p>`;
-  run.querySelector(".chatHead").prepend(backBtn("Oral"));
-  const prompt=`Propose 6 phrases courtes en ${L.nom} (4 à 9 mots), de niveau ${lang==="en"?"A2 (anglais en 5e)":"A1 (espagnol commencé en 5e)"}, ${c?`pour travailler : ${c.nom} (${c.notions})`:"sur le vocabulaire de tous les jours d'une élève de 5e"}, de la plus facile à la plus difficile.
+  run.querySelector(".chatHead").prepend(backBtn(ctx.back));
+  const prompt=`Propose 6 phrases courtes en ${L.nom} (4 à 9 mots), de niveau ${ctx.level(lang)}, ${ctx.topic?`sur le thème : ${ctx.topic}`:c?`pour travailler : ${c.nom} (${c.notions})`:ctx.everyday(lang)}, de la plus facile à la plus difficile.
 Écris les nombres en lettres, sans abréviation ni nom propre rare. Pas de doubles crochets dans ces phrases.
 Pour chaque phrase : sa traduction française, et un conseil de prononciation d'une phrase, en français, sur le son le plus difficile de la phrase.
 Réponds uniquement en JSON : {"phrases":[{"texte":"…","traduction":"…","conseil":"…"}]}`;
   let ph;
   try{
-    const r=await aiJson(base(mat),prompt);
+    const r=await aiJson(ctx.system(lang,mat),prompt);
     ph=(r&&r.phrases||[]).filter(x=>x&&typeof x.texte==="string"&&x.texte.trim()).slice(0,6);
     if(!ph.length)throw new Error("vide");
   }catch(e){run.querySelector(".lead").textContent=e&&e.code?errMsg(e):"Je n'ai pas réussi à préparer les phrases. Réessaie.";return}
-  startSession("oral",mat,compId||"");if(cur){cur.total=ph.length;cur.score=0;cur.oral="repeter"}
+  startSession("oral",mat,compId||"");if(cur){cur.total=ph.length;cur.score=0;cur.oral="repeter"}ctx.tag();
   let i=0,ok=0;
   const show=()=>{
     const p=ph[i];let tries=0,done=false;
@@ -1139,7 +1195,7 @@ Réponds uniquement en JSON : {"phrases":[{"texte":"…","traduction":"…","con
       <p class="orTarget"></p><p class="small orTr"></p>
       <div class="row"><button class="btn ghost" type="button" id="orListen">${SPK} Écouter</button><button class="btn ghost" type="button" id="orSlow">${SPK} Écouter lentement</button><button class="btn mic" type="button" id="orMic">${MIC} À toi !</button></div>
       <p class="heard" aria-live="polite"></p><div id="orRes"></div>`;
-    run.querySelector(".chatHead").prepend(backBtn("Oral"));
+    run.querySelector(".chatHead").prepend(backBtn(ctx.back));
     const tgt=run.querySelector(".orTarget");tgt.textContent=p.texte;run.querySelector(".orTr").textContent=p.traduction||"";
     const heard=run.querySelector(".heard"),res=run.querySelector("#orRes"),mic=run.querySelector("#orMic");
     $("#orListen").onclick=()=>say(p.texte,lang);$("#orSlow").onclick=()=>say(p.texte,lang,true);
@@ -1169,28 +1225,31 @@ Réponds uniquement en JSON : {"phrases":[{"texte":"…","traduction":"…","con
   };
   const finish=()=>{
     if(compId)saveMaitrise();
+    if(ctx.done)ctx.done(lang);
     endSession();
     run.innerHTML=`<h2>${ok>=ph.length-1?"Superbe prononciation !":ok>=ph.length/2?"C'est bien parti !":"On continue à s'entraîner !"}</h2><p class="score">${ok}/${ph.length}</p><p class="lead">phrases bien prononcées</p><div class="row"><button class="btn" type="button" id="orAgain">Encore des phrases</button></div>`;
     $("#orAgain").onclick=exitSub;
   };
   show();
 }
-function runTalk(lang,scene){
-  const L=LANGS[lang],mat=L.mat,run=orOpen();
-  startSession("oral",mat,"");if(cur)cur.oral="parler";
-  const system=base(mat)+`
+function runTalk(lang,scene,ctx){
+  ctx=ctx||KID;
+  const L=LANGS[lang],mat=L.mat,run=ctx.open();
+  startSession("oral",mat,"");if(cur)cur.oral="parler";ctx.tag();
+  if(ctx.done)ctx.done(lang);
+  const system=ctx.system(lang,mat)+`
 
 Mode « Parler » : jeu de rôle oral en ${L.nom}. Scène : ${scene}. Tu joues l'autre personnage (serveur, passant, vendeur, camarade…), adapté à la scène.
-- Ta réplique est lue à voix haute : écris-la en ${L.nom}, en 1 ou 2 phrases très simples de niveau ${lang==="en"?"A2":"A1"}, sans doubles crochets, et termine par une question pour qu'elle te réponde.
+- Ta réplique est lue à voix haute : écris-la en ${L.nom}, en 1 ou 2 phrases très simples de niveau ${ctx.talkLevel(lang)}, sans doubles crochets, et termine par une question pour qu'elle te réponde.
 - Si sa dernière réponse contient une erreur, ajoute APRÈS ta réplique une ligne qui commence par « Correction : », en français, avec la bonne phrase entre doubles crochets. Sinon, pas de ligne de correction.
 - Si elle ne comprend pas ou répond en français, redis ta réplique plus simplement et donne-lui le début de la réponse.
-- Au bout de 6 à 8 échanges, conclus la scène gentiment et félicite-la en français, avec un conseil.`;
+- Au bout de 6 à 8 échanges, conclus la scène gentiment et félicite ${ctx.adult?"ton interlocuteur":"l'élève"} en français, avec un conseil.`;
   run.innerHTML="";
-  const ch=makeChat(run,{mode:"oral",mat,comp:"",system,lang,guard:{mode:"oral",matiere:L.lab,sujet:"jeu de rôle en "+L.nom+" : "+scene,activite:"conversation orale en "+L.nom+" (jeu de rôle)"},
+  const ch=makeChat(run,{mode:"oral",mat,comp:"",system,lang,guard:ctx.adult?null:{mode:"oral",matiere:L.lab,sujet:"jeu de rôle en "+L.nom+" : "+scene,activite:"conversation orale en "+L.nom+" (jeu de rôle)"},
     onReply:t=>{const spoken=t.split("\n").filter(l=>!/^\s*\(?\s*correction/i.test(l)).join(" ");say(spoken,lang)}});
   const head=document.createElement("div");head.className="chatHead sub";
   head.innerHTML=`<div><b>${esc(scene)}</b><div class="small">${L.lab} · réponds au micro ou par écrit</div></div>`;
-  head.prepend(backBtn("Oral"));run.prepend(head);
+  head.prepend(backBtn(ctx.back));run.prepend(head);
   ch.send("Commençons la scène.","On commence !");
   const mic=document.createElement("button");mic.type="button";mic.className="btn mic";mic.innerHTML=MIC+" Répondre au micro";
   if(!Rec){mic.disabled=true;mic.title="Micro indisponible dans ce navigateur"}
@@ -1208,6 +1267,167 @@ Mode « Parler » : jeu de rôle oral en ${L.nom}. Scène : ${scene}. Tu joues l
   again.onclick=()=>{const last=[...run.querySelectorAll(".msg.a:not(.guard)")].pop();if(last){const t=last.innerText.split("\n").filter(l=>!/^\s*\(?\s*correction|signaler une erreur/i.test(l)).join(" ");say(t,lang)}};
   ch.tools.prepend(mic,again);
 }
+
+/* ---------- Espace adulte « Mes langues » ---------- */
+const KID={open:()=>orOpen(),back:"Oral",adult:false,
+  level:l=>l==="en"?"A2 (anglais en 5e)":"A1 (espagnol commencé en 5e)",talkLevel:l=>l==="en"?"A2":"A1",
+  everyday:()=>"sur le vocabulaire de tous les jours d'une élève de 5e",system:(l,m)=>base(m),tag:()=>{}};
+let moLang="ca";
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const adKey=l=>"adulte:"+l;
+const adData=l=>{const k=adKey(l);if(!S.kv[k]||typeof S.kv[k]!=="object")S.kv[k]={cards:[],streak:{last:"",n:0}};const d=S.kv[k];d.cards=d.cards||[];d.streak=d.streak||{last:"",n:0};return d};
+const adSave=l=>save(adKey(l),adData(l));
+function adSystem(l){
+  const A=ADULTE[l];
+  return `Tu es le professeur de langue d'un adulte francophone de 44 ans. ${l==="ca"
+    ?"Il apprend l'anglais du Canada : niveau débutant avec quelques restes du collège, il confond notamment can, could, would et should. Objectif : voyager au Canada d'abord, puis peut-être y travailler dans quelques années. Utilise l'orthographe canadienne (colour, centre, cheque) et le vocabulaire canadien (washroom, toque, loonie, toonie, double-double…), et signale ce qui diffère de l'anglais britannique ou américain quand c'est utile."
+    :"Il apprend l'allemand en partant de zéro (Hochdeutsch, niveau A1)."}
+Règles :
+- Tutoie-le, ton direct et encourageant, d'adulte à adulte. Niveau visé : ${A.niveau}.
+- Explique en français, simplement, avec des exemples concrets tirés de situations réelles (voyage, travail, vie quotidienne).
+- Écris chaque mot ou phrase en ${A.nom} entre doubles crochets, par exemple [[${l==="ca"?"Could I get a double-double?":"Ich heiße Paul."}]], pour qu'il puisse l'écouter ; jamais de crochets autour du français.
+- Privilégie les expressions toutes faites réutilisables plutôt que les règles abstraites, et donne une astuce pour retenir quand c'est possible (ressemblance ou piège avec le français, image, contraste).
+- Corrige ses phrases avec bienveillance en montrant la phrase corrigée.
+- Pas de LaTeX, pas de tableau. Gras et listes à tirets autorisés. 150 mots maximum par message.`;
+}
+const ADU=l=>({open:()=>moOpen(),back:"Mes langues",adult:true,
+  level:()=>ADULTE[l].niveau,talkLevel:()=>l==="ca"?"A1 à A2":"A1",everyday:()=>"sur "+ADULTE[l].quotidien,
+  system:()=>adSystem(l),tag:()=>{if(cur){cur.profil="adulte";cur.classe="adulte"}},done:()=>bumpStreak(l)});
+function bumpStreak(l){
+  const d=adData(l),t=today(),y=new Date(Date.now()-864e5),yy=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
+  if(d.streak.last===t)return;
+  d.streak.n=d.streak.last===yy?d.streak.n+1:1;d.streak.last=t;adSave(l);
+}
+function showMoiTab(){let on=false;try{on=localStorage.getItem("carnet.moi")==="1"}catch(_){}$("#navMoi").classList.toggle("hide",!on)}
+function moOpen(){$("#moSetup").classList.add("hide");const r=$("#moRun");r.classList.remove("hide");openSub(()=>{stopRec();endSession();renderMoi()});return r}
+function renderMoi(){
+  $("#moLock").classList.toggle("hide",parentOpen);$("#moMain").classList.toggle("hide",!parentOpen);
+  if(!parentOpen)return;
+  $("#moSetup").classList.remove("hide");$("#moRun").classList.add("hide");
+  const A=ADULTE[moLang],d=adData(moLang),now=Date.now();
+  $("#moLang").innerHTML=Object.entries(ADULTE).map(([k,x])=>`<button type="button" class="chip" aria-pressed="${k===moLang}" data-l="${k}">${esc(x.lab)}</button>`).join("");
+  const due=d.cards.filter(c=>(c.due||0)<=now).length,known=d.cards.filter(c=>(c.int||0)>=21).length;
+  const mins=S.sessions.filter(x=>x.profil==="adulte"&&x.mat===moLang&&now-x.t<7*864e5).reduce((a,x)=>a+(x.duree||0),0);
+  const y=new Date(now-864e5),yy=y.getFullYear()+"-"+String(y.getMonth()+1).padStart(2,"0")+"-"+String(y.getDate()).padStart(2,"0");
+  const streak=d.streak.last===today()||d.streak.last===yy?d.streak.n:0;
+  $("#moKpis").innerHTML=[[due,"carte"+(due>1?"s":"")+" à revoir aujourd'hui"],[known+" / "+d.cards.length,"expressions bien ancrées"],[streak+" j","jours d'affilée"],[mins+" min","ces 7 derniers jours"]].map(([a,b])=>`<div class="kpi"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
+  $("#moReview").disabled=!due;
+  $("#moReviewTxt").textContent=d.cards.length?(due?Math.min(due,25)+" carte"+(due>1?"s":"")+" dans cette séance.":"Rien à revoir pour l'instant : ajoute des expressions ou reviens demain."):"Commence par ajouter des expressions ci-dessous.";
+  const opts=A.themes.map(t=>`<optgroup label="${esc(t.nom)}">${t.items.map(i=>`<option>${esc(i)}</option>`).join("")}</optgroup>`).join("");
+  $("#moTheme").innerHTML=opts;$("#moRepTheme").innerHTML=opts;
+  $("#moPick").innerHTML=A.themes.filter(t=>t.id.endsWith("-g")||t.id.endsWith("-b")||t.id.endsWith("-p")).map(t=>`<div class="grp" style="margin-bottom:10px"><b class="small" style="display:block;margin-bottom:6px">${esc(t.nom)}</b><div class="chips2">${t.items.map(i=>`<button type="button" class="chip" data-pt="${esc(i)}">${esc(i)}</button>`).join("")}</div></div>`).join("");
+  $("#moScenes").innerHTML=A.scenes.map((sc,i)=>`<button type="button" data-sc="${i}"><span>${esc(sc)}</span><small>${esc(A.lab)}</small></button>`).join("");
+  $("#moRepeat").disabled=!Rec;
+}
+$("#moLang").onclick=e=>{const b=e.target.closest("[data-l]");if(b){moLang=b.dataset.l;renderMoi()}};
+async function unlock(v){
+  if(!/^\d{4,8}$/.test(v))return"4 chiffres minimum.";
+  if(!loaded)return"Connexion impossible pour l'instant.";
+  const h=await hash(v);
+  if(!S.profil.codes[PARENT]){S.profil.codes[PARENT]=h;saveProfil()}
+  else if(h!==S.profil.codes[PARENT])return"Code incorrect.";
+  parentOpen=true;return"";
+}
+$("#moForm").onsubmit=async e=>{e.preventDefault();const err=await unlock($("#moIn").value.trim());$("#moErr").textContent=err;if(!err){$("#moIn").value="";renderMoi()}};
+$("#pMoi").onclick=()=>{try{localStorage.setItem("carnet.moi","1")}catch(_){}showMoiTab();go("moi")};
+$("#moPick").onclick=e=>{const b=e.target.closest("[data-pt]");if(b)moExplain(b.dataset.pt)};
+$("#moFree").onsubmit=e=>{e.preventDefault();const t=$("#moFreeIn").value.trim();if(t.length>2){$("#moFreeIn").value="";moExplain(t,true)}};
+$("#moRepeat").onclick=()=>runRepeat(moLang,"",Object.assign(ADU(moLang),{topic:$("#moRepTheme").value}));
+$("#moScenes").onclick=e=>{const b=e.target.closest("[data-sc]");if(b)runTalk(moLang,ADULTE[moLang].scenes[+b.dataset.sc],ADU(moLang))};
+function moExplain(topic,free){
+  const l=moLang,run=moOpen();
+  startSession("comprendre",l,"");if(cur){cur.profil="adulte";cur.classe="adulte"}bumpStreak(l);
+  const ch=makeChat(run,{mode:"comprendre",mat:l,comp:"",lang:l,system:adSystem(l)+`
+
+Mode « Comprendre ». ${free?"Il pose une question.":"Point choisi : "+topic+"."} Explique en 3 temps : l'idée en 2 ou 3 phrases, 3 exemples utiles en voyage ou au travail, puis une astuce pour retenir. Termine par UNE petite question pour vérifier qu'il a compris, puis corrige ses réponses.`});
+  const head=document.createElement("div");head.className="chatHead sub";
+  head.innerHTML=`<div><b></b><div class="small">${esc(ADULTE[l].lab)}</div></div>`;head.querySelector("b").textContent=topic;
+  head.prepend(backBtn("Mes langues"));run.prepend(head);
+  ch.send(free?topic:"Explique-moi : "+topic,free?topic:"Explique-moi : "+topic);
+  const mk=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"En faire des cartes"});
+  mk.onclick=()=>{exitSub();setTimeout(()=>{$("#moTheme").value=topic;if($("#moTheme").value!==topic){const o=document.createElement("option");o.textContent=topic;$("#moTheme").prepend(o);$("#moTheme").value=topic}addCards()},50)};
+  ch.tools.append(mk);
+}
+async function addCards(){
+  const l=moLang,A=ADULTE[l],d=adData(l),theme=$("#moTheme").value,msg=$("#moAddTxt");
+  $("#moAdd").disabled=true;msg.textContent="Je prépare tes expressions…";
+  const deja=d.cards.map(c=>c.cible).slice(-120).join(" | ");
+  const prompt=`Crée 10 cartes de révision en ${A.nom} sur le thème : ${theme}.
+Niveau : ${A.niveau}. Des expressions toutes faites, utiles et naturelles (pas de mots isolés sauf s'ils sont vraiment essentiels), de la plus simple à la plus utile.
+Pour chaque carte : "fr" (la phrase en français, ce qu'il veut dire), "cible" (la phrase en ${A.nom}${l==="ca"?", telle qu'on la dit au Canada, orthographe canadienne":""}), "exemple" (une courte phrase d'exemple en ${A.nom} avec sa traduction entre parenthèses), "note" (une astuce pour retenir ou un piège à éviter, en français, 1 phrase).
+N'utilise pas de doubles crochets. Évite ces expressions déjà apprises : ${deja||"aucune"}.
+Réponds uniquement en JSON : {"cartes":[{"fr":"…","cible":"…","exemple":"…","note":"…"}]}`;
+  try{
+    const r=await aiJson(adSystem(l),prompt);
+    const have=new Set(d.cards.map(c=>c.cible.toLowerCase()));
+    const add=(r&&r.cartes||[]).filter(c=>c&&typeof c.fr==="string"&&typeof c.cible==="string"&&c.cible.trim()&&!have.has(c.cible.toLowerCase())).slice(0,12)
+      .map((c,i)=>({id:uid()+i,fr:c.fr.slice(0,200),cible:c.cible.slice(0,200),ex:String(c.exemple||"").slice(0,300),note:String(c.note||"").slice(0,300),theme,ajout:Date.now(),due:Date.now(),int:0,ease:2.5,reps:0}));
+    if(!add.length)throw new Error("vide");
+    d.cards.push(...add);adSave(l);
+    msg.textContent=add.length+" expressions ajoutées : elles t'attendent dans tes cartes du jour.";
+  }catch(e){msg.textContent=e&&e.code?errMsg(e):"Je n'ai pas réussi à préparer les expressions. Réessaie."}
+  finally{$("#moAdd").disabled=false;renderMoi();$("#moAddTxt").textContent=msg.textContent}
+}
+$("#moAdd").onclick=addCards;
+// Répétition espacée (principe SM-2 simplifié) : 0 = je ne savais pas, 1 = difficile, 2 = je savais, 3 = facile.
+function grade(c,g){
+  const day=864e5;c.reps=(c.reps||0)+1;c.ease=c.ease||2.5;c.last=Date.now();
+  if(g===0){c.int=0;c.ease=Math.max(1.3,c.ease-.2);c.due=Date.now()+10*60*1000;c.lapses=(c.lapses||0)+1;return}
+  let iv=c.int?c.int*(g===1?1.2:g===2?c.ease:c.ease*1.3):(g===3?3:1);
+  if(c.int&&g>=2&&iv<c.int+1)iv=c.int+1;
+  c.int=Math.round(iv*10)/10;
+  if(g===1)c.ease=Math.max(1.3,c.ease-.15);if(g===3)c.ease+=.15;
+  c.due=Date.now()+c.int*day;
+}
+const nextLabel=(c,g)=>{const x={...c};grade(x,g);if(!x.int)return"dans 10 min";const n=Math.round(x.int);return n<=1?"demain":n<31?"dans "+n+" j":"dans "+Math.round(n/30)+" mois"};
+$("#moReview").onclick=()=>{
+  const l=moLang,d=adData(l),run=moOpen(),now=Date.now();
+  const queue=d.cards.filter(c=>(c.due||0)<=now).sort((a,b)=>(a.due||0)-(b.due||0)).slice(0,25);
+  if(!queue.length){exitSub();return}
+  startSession("cartes",l,"");if(cur){cur.profil="adulte";cur.classe="adulte";cur.total=queue.length;cur.score=0}
+  bumpStreak(l);
+  let seen=0,okN=0;const total=queue.length;
+  const show=()=>{
+    const c=queue.shift();
+    if(!c){
+      adSave(l);endSession();
+      run.innerHTML=`<h2>Séance terminée !</h2><p class="score">${okN}/${total}</p><p class="lead">expressions retrouvées du premier coup. Les autres reviendront bientôt : c'est normal, c'est comme ça qu'on retient.</p><div class="row"><button class="btn" type="button" id="moDone">Retour à mes langues</button></div>`;
+      $("#moDone").onclick=exitSub;return;
+    }
+    const first=!c._seen;c._seen=true;
+    run.innerHTML=`<div class="chatHead sub"><b>Mes cartes · ${seen+1} sur ${total}</b><span class="small">${esc(ADULTE[l].lab)}</span></div>
+      <div class="qbar"><i style="width:${Math.round(100*seen/total)}%"></i></div>
+      <div class="card"><p class="small" style="margin:0">Comment dit-on…</p><p class="fr"></p><p class="small">Essaie de le dire à voix haute avant de regarder.</p>
+      <div id="moAns" class="hide"><p class="cible"></p><p><button class="btn ghost" type="button" id="moSay">${SPK} Écouter</button> <button class="btn ghost" type="button" id="moSlow">${SPK} Lentement</button></p><p class="ex"></p><p class="note"></p></div>
+      <div class="row" style="justify-content:center;margin-top:12px" id="moAct"><button class="btn" type="button" id="moShow">Voir la réponse</button><button class="btn ghost mic" type="button" id="moMic">${MIC} Le dire au micro</button></div>
+      <p class="heard" aria-live="polite"></p>
+      <div class="grades hide" id="moGrades">${[["Je ne savais pas",0],["Difficile",1],["Je savais",2],["Facile",3]].map(([t,g])=>`<button class="btn g${g}" type="button" data-g="${g}">${t}<small>${esc(nextLabel(c,g))}</small></button>`).join("")}</div></div>`;
+    run.querySelector(".chatHead").prepend(backBtn("Mes langues"));
+    run.querySelector(".fr").textContent=c.fr;run.querySelector(".cible").textContent=c.cible;
+    run.querySelector(".ex").innerHTML=fmt(c.ex.replace(/^([^(]+)/,m=>"[["+m.trim()+"]] "),l);run.querySelector(".note").textContent=c.note;
+    const reveal=()=>{$("#moAns").classList.remove("hide");$("#moGrades").classList.remove("hide");$("#moAct").classList.add("hide");say(c.cible,l)};
+    $("#moShow").onclick=reveal;$("#moSay").onclick=()=>say(c.cible,l);$("#moSlow").onclick=()=>say(c.cible,l,true);
+    const mic=$("#moMic");if(!Rec)mic.classList.add("hide");
+    mic.onclick=async()=>{
+      if(recNow)return;mic.classList.add("listen");
+      try{const alts=await recognize(l,t=>{run.querySelector(".heard").textContent="J'entends : "+t});
+        const best=alts.map(a=>({a,r:compare(c.cible,a,l)})).sort((x,y)=>y.r.score-x.r.score)[0];
+        run.querySelector(".heard").textContent=best?("J'ai compris : « "+best.a+" »"+(best.r.score>=.8?" — bien dit !":"")):"Je n'ai rien entendu.";
+      }catch(e){run.querySelector(".heard").textContent=micMsg(e)}
+      finally{mic.classList.remove("listen");reveal()}
+    };
+    $("#moGrades").onclick=e=>{
+      const b=e.target.closest("[data-g]");if(!b)return;const g=+b.dataset.g;
+      grade(c,g);seen++;if(cur)cur.n++;
+      if(g>=2&&first){okN++;if(cur)cur.score=okN}
+      if(g===0)queue.push(c);
+      if(seen%5===0)adSave(l);
+      show();
+    };
+  };
+  show();
+};
+showMoiTab();
 
 /* ---------- Sauvegarde manuelle ---------- */
 $("#pBackup").onclick=async()=>{
