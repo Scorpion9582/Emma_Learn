@@ -1,5 +1,5 @@
 // Appels à Claude. La clé d'API reste ici, côté serveur.
-import { auth, deny, noCache, body } from "./_lib.js";
+import { getUser, deny, noCache, body } from "./_lib.js";
 
 export const config = { maxDuration: 60 };
 
@@ -86,7 +86,9 @@ function redirectText(guard) {
 export default async function handler(req, res) {
   noCache(res);
   if (req.method !== "POST") return res.status(405).end();
-  if (!auth(req)) return deny(res);
+  let me = null;
+  try { me = await getUser(req); } catch (_) {}
+  if (!me) return deny(res);
   if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: "Clé d'API Claude absente." });
 
   let b;

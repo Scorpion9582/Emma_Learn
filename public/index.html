@@ -44,6 +44,22 @@ button{cursor:pointer}
 .brand{font:700 24px/1 "Baloo 2",sans-serif;display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand svg{flex:none}
 .who{font-size:14px;opacity:.9}
+#outBtn{border:0;background:transparent;color:#fff;text-decoration:underline;font-weight:700;min-height:40px;padding:6px 4px;font-size:14px}
+#auth{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;padding:24px 16px}
+#auth .sheet{max-width:520px;margin:4vh auto}
+#auth .links{display:flex;flex-direction:column;gap:8px;margin-top:18px;align-items:flex-start}
+#auth .links button{border:0;background:none;color:var(--blue);font-weight:700;text-decoration:underline;padding:6px 0;min-height:36px}
+#auth .err{color:var(--red);font-weight:700;min-height:1.4em;margin:10px 0 0}
+#auth fieldset{border:2px solid var(--line);border-radius:14px;padding:4px 16px 14px;margin:14px 0}
+#auth legend{font-weight:800;padding:0 6px}
+.codebox{font:700 clamp(18px,5.4vw,26px)/1.2 ui-monospace,Consolas,monospace;letter-spacing:.08em;white-space:nowrap;background:var(--blues);color:var(--blue);border-radius:12px;padding:10px 14px;display:inline-block;margin:4px 0;user-select:all}
+.idbox{font:700 18px/1.2 ui-monospace,Consolas,monospace;user-select:all}
+.acc{border-bottom:1px solid var(--line);padding:12px 0}
+.acc .tags{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.tag{font-size:13px;font-weight:700;border-radius:999px;padding:3px 10px;background:var(--blues);color:var(--blue)}
+.tag.warn{background:#fde7c8;color:#7a4300}.tag.bad{background:#fbd5d9;color:#8a1020}
+.acc .row{gap:8px}
+#acResult{margin-top:12px}
 #installBtn{border:2px solid #fff;background:transparent;color:#fff;border-radius:10px;padding:6px 12px;font-weight:700;min-height:40px}
 nav{width:100%;display:flex;gap:4px;overflow-x:auto}
 nav button{flex:none;border:0;background:none;color:#fff;opacity:.8;padding:10px 16px 12px;border-radius:10px 10px 0 0;font-weight:700;min-height:44px}
@@ -63,7 +79,7 @@ mark{background:linear-gradient(transparent 45%,var(--hl) 45%);color:inherit;pad
 .chip{border:2px solid var(--line);background:var(--paper);border-radius:999px;padding:8px 14px;min-height:44px;font-weight:600;text-align:left}
 .chip[aria-pressed=true]{border-color:var(--blue);background:var(--blues);color:var(--blue)}
 label.f{display:block;font-weight:700;margin:12px 0 6px}
-input[type=text],input[type=password],select,textarea{width:100%;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper)}
+input[type=text],input[type=password],input[type=email],select,textarea{width:100%;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper)}
 textarea{min-height:110px;resize:vertical}
 .small{font-size:14px;color:var(--muted)}
 #pResetComps{margin:8px 0;max-height:260px;overflow:auto;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 10px}
@@ -78,17 +94,19 @@ textarea{min-height:110px;resize:vertical}
   <div class="brand"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="4" y="3" width="20" height="24" rx="3" fill="#fff"/><path d="M8 3v24" stroke="#ff8a98" stroke-width="2"/><path d="M11 10h9M11 15h9M11 20h6" stroke="#2343c9" stroke-width="2" stroke-linecap="round"/><rect x="18" y="17" width="9" height="4" rx="1" transform="rotate(-40 22 19)" fill="#ffd84d"/></svg><span id="brandTxt">Mon carnet</span></div>
   <button id="installBtn" class="hide" type="button">Installer l'application</button>
   <div class="who" id="who"></div>
+  <button id="outBtn" class="hide" type="button">Se déconnecter</button>
   <nav aria-label="Sections">
     <button data-v="accueil" aria-current="page">Accueil</button>
     <button data-v="apprendre">Comprendre</button>
     <button data-v="devoirs">Devoirs</button>
     <button data-v="reviser">Réviser</button>
     <button data-v="oral">Oral</button>
-    <button data-v="moi" class="hide" id="navMoi">Mes langues</button>
-    <button data-v="parent">Parent</button>
+    <button data-v="moi" id="navMoi">Mes langues</button>
+    <button data-v="parent" id="navParent">Suivi</button>
   </nav>
 </div></header>
 <div id="banner" class="hide" role="status"></div>
+<section id="auth" class="hide" aria-live="polite"><div class="sheet" id="authBox"></div></section>
 
 <main>
 
@@ -330,15 +348,7 @@ td.n{text-align:right;white-space:nowrap}
 .chips2{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 <section id="v-moi" class="hide">
-  <div class="sheet" id="moLock">
-    <h2>Mes langues</h2>
-    <p class="lead">Ton espace personnel pour apprendre l'anglais du Canada et l'allemand. Il est protégé par ton code parent et séparé du suivi de ta fille.</p>
-    <form class="pinform" id="moForm">
-      <label class="f" for="moIn">Code parent</label>
-      <input type="password" id="moIn" inputmode="numeric" maxlength="8" autocomplete="off">
-      <div class="row" style="margin-top:12px"><button class="btn" type="submit">Ouvrir</button><span class="small" id="moErr" role="alert"></span></div>
-    </form>
-  </div>
+  <div class="hide" id="moLock"></div>
   <div id="moMain" class="hide">
     <div class="sheet" id="moSetup">
       <h2 id="moTitle">Mes langues</h2>
@@ -368,19 +378,11 @@ td.n{text-align:right;white-space:nowrap}
 </section>
 
 <section id="v-parent" class="hide">
-  <div class="sheet" id="pLock">
-    <h2 id="pLockTitle">Espace parent</h2>
-    <p class="lead" id="pLockTxt">Entre ton code parent.</p>
-    <form class="pinform" id="pForm">
-      <label class="f" for="pIn">Code (4 chiffres ou plus)</label>
-      <input type="password" id="pIn" inputmode="numeric" maxlength="8" autocomplete="off">
-      <div class="row" style="margin-top:12px"><button class="btn" type="submit">Ouvrir</button><span class="small" id="pErr" role="alert"></span></div>
-    </form>
-    <p class="small" style="margin-top:14px">Chaque parent a son propre code, sur son ordinateur. Il sépare simplement l'espace élève de l'espace parent.</p>
-  </div>
+  <div class="hide" id="pLock"></div>
   <div id="pDash" class="hide">
     <div class="sheet">
       <h2 id="pTitle">Suivi</h2>
+      <div id="pEleveBox" class="hide" style="max-width:320px;margin-bottom:8px"><label class="f" for="pEleve">Enfant suivi</label><select id="pEleve"></select></div>
       <p class="lead">Les 7 derniers jours</p>
       <div class="kpis" id="kpis"></div>
       <div id="yearHot"></div>
@@ -406,24 +408,54 @@ td.n{text-align:right;white-space:nowrap}
       <h3>Bilans</h3>
       <div id="pBilans"></div>
     </div>
+    <div class="sheet" id="pComptes">
+      <h3 style="margin-top:0">Comptes</h3>
+      <p class="small">Chacun se connecte avec son identifiant. Si quelqu'un oublie son mot de passe, touche « Réinitialiser » : un nouveau code d'activation s'affiche, il le saisit dans « Première connexion » et choisit un nouveau mot de passe.</p>
+      <div id="acList"></div>
+      <h3>Ajouter un compte</h3>
+      <form id="acForm" autocomplete="off">
+        <div id="acRoleRow"><label class="f" for="acRole">Type de compte</label>
+        <select id="acRole" style="max-width:260px"><option value="enfant">Enfant (élève)</option><option value="parent">Parent</option></select></div>
+        <div class="row" style="align-items:flex-end;gap:12px">
+          <div style="flex:1;min-width:160px"><label class="f" for="acPrenom">Prénom</label><input type="text" id="acPrenom" maxlength="40"></div>
+          <div style="flex:1;min-width:160px"><label class="f" for="acNom">Nom</label><input type="text" id="acNom" maxlength="40"></div>
+        </div>
+        <div id="acParentBox" class="hide">
+          <label class="f" for="acEmail">E-mail (facultatif)</label><input type="email" id="acEmail" maxlength="120" style="max-width:360px">
+          <p class="small" style="margin:10px 0 4px">Enfants qu'il ou elle pourra suivre :</p><div id="acKids"></div>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn" type="submit">Créer le compte</button><span class="small" id="acMsg" role="status"></span></div>
+      </form>
+      <div id="acResult" role="status"></div>
+    </div>
     <div class="sheet">
       <h3 style="margin-top:0">Cet appareil</h3>
-      <p class="small" id="pDeviceTip">Pour ajouter un appareil (téléphone, tablette), ouvre-y le lien personnel ci-dessous : la progression est la même partout. Garde ce lien privé.</p>
-      <p class="small hide" id="pIosTip">Sur iPhone ou iPad : ouvre le lien dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ».</p>
-      <div class="row"><button class="btn ghost hide" id="pShortcut" type="button">Télécharger le raccourci pour le bureau</button><button class="btn ghost" id="pCopy" type="button">Copier le lien</button><span class="small" id="pCopyMsg" role="status"></span></div>
-      <h3>Réglages</h3>
-      <label class="f" for="pName">Prénom de l'élève</label>
-      <div class="row"><input type="text" id="pName" maxlength="30" style="max-width:260px"><button class="btn ghost" id="pNameOk" type="button">Enregistrer</button></div>
-      <label class="f" for="pNew">Nouveau code parent (pour ce foyer)</label>
-      <div class="row"><input type="password" id="pNew" inputmode="numeric" maxlength="8" style="max-width:160px" autocomplete="off"><button class="btn ghost" id="pNewOk" type="button">Changer le code</button><span class="small" id="pNewMsg" role="status"></span></div>
+      <p class="small" id="pDeviceTip"></p>
+      <p class="small hide" id="pIosTip">Sur iPhone ou iPad : ouvre l'adresse dans Safari, touche le bouton Partager puis « Sur l'écran d'accueil ».</p>
+      <div class="row"><button class="btn ghost hide" id="pShortcut" type="button">Télécharger le raccourci pour le bureau</button><button class="btn ghost" id="pCopy" type="button">Copier l'adresse du carnet</button><span class="small" id="pCopyMsg" role="status"></span></div>
+      <h3>Mon compte</h3>
+      <p class="small" id="pMe"></p>
+      <form id="pwForm" autocomplete="on" style="max-width:360px">
+        <input type="text" id="pwUser" autocomplete="username" class="hide" tabindex="-1" aria-hidden="true">
+        <label class="f" for="pwOld">Mot de passe actuel</label><input type="password" id="pwOld" autocomplete="current-password">
+        <label class="f" for="pwNew">Nouveau mot de passe</label><input type="password" id="pwNew" autocomplete="new-password">
+        <label class="f" for="pwNew2">Confirme le nouveau mot de passe</label><input type="password" id="pwNew2" autocomplete="new-password">
+        <div class="row" style="margin-top:12px"><button class="btn ghost" type="submit">Changer mon mot de passe</button><span class="small" id="pwMsg" role="status"></span></div>
+      </form>
+      <div id="recBox" class="hide">
+        <h3>Code de secours (admin)</h3>
+        <p class="small">Il permet de récupérer ton compte si tu oublies ton mot de passe. Génères-en un nouveau si tu l'as perdu : l'ancien ne marchera plus.</p>
+        <form id="recForm" style="max-width:360px"><label class="f" for="recPwd">Ton mot de passe</label><input type="password" id="recPwd" autocomplete="current-password">
+        <div class="row" style="margin-top:12px"><button class="btn ghost" type="submit">Générer un nouveau code de secours</button><span class="small" id="recMsg" role="status"></span></div></form>
+        <div id="recOut"></div>
+      </div>
+      <h3>Réglages du suivi</h3>
       <label class="f" for="pResetMat">Remettre à zéro le suivi (par exemple après des essais)</label>
       <div class="row"><select id="pResetMat" style="max-width:260px"></select><button class="btn ghost" id="pResetOk" type="button">Remettre à zéro</button><span class="small" id="pResetMsg" role="status"></span></div>
       <div id="pResetComps" class="hide"></div>
       <p class="small">Efface la progression et le journal de l'année en cours pour ce choix. Pour une matière, tu peux cocher seulement certaines notions. Ton espace « Mes langues » n'est pas touché.</p>
       <div class="row" style="margin-top:16px"><button class="btn ghost" id="pBackup" type="button">Télécharger une sauvegarde</button><span class="small" id="pBackupMsg" role="status"></span></div>
       <p class="small">Une sauvegarde automatique est aussi enregistrée chaque nuit sur GitHub, les jours où le carnet a servi.</p>
-      <div class="row" style="margin-top:16px"><button class="btn ghost" id="pMoi" type="button">Ouvrir mon espace « Mes langues »</button></div>
-      <div class="row" style="margin-top:16px"><button class="btn ghost" id="pLockBtn" type="button">Verrouiller l'espace parent</button></div>
       <p class="small" style="margin-top:16px" id="pSources"></p>
       <p class="small" id="pVersion"></p>
     </div>
@@ -445,14 +477,22 @@ td.n{text-align:right;white-space:nowrap}
 <script src="/ref/adulte.js"></script>
 <script>
 {
-/* ---------- Lien du foyer ---------- */
-let KEY="";
+/* ---------- Connexion ---------- */
+const ls={get:k=>{try{return localStorage.getItem(k)||""}catch(_){return""}},set:(k,v)=>{try{v?localStorage.setItem(k,v):localStorage.removeItem(k)}catch(_){}}};
+// Ancien lien avec clé famille : gardé seulement pour créer les comptes la première fois.
 {
   const u=new URL(location.href),k=u.searchParams.get("k");
-  try{if(k)localStorage.setItem("carnet.key",k);KEY=k||localStorage.getItem("carnet.key")||""}catch(_){KEY=k||""}
-  if(k){u.searchParams.delete("k");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}
+  if(k){ls.set("carnet.key",k);u.searchParams.delete("k");history.replaceState(null,"",u.pathname+(u.search||"")+u.hash)}
 }
-const api=(path,opts={})=>fetch(path,{...opts,headers:{"Content-Type":"application/json","x-carnet-key":KEY}});
+let TOKEN=ls.get("carnet.session"),USER=null,ELEVE=ls.get("carnet.eleve"),ENFANTS=[];
+const isAdult=()=>!!USER&&USER.role!=="enfant";
+async function api(path,opts={}){
+  const h={"Content-Type":"application/json","x-carnet-session":TOKEN};
+  if(isAdult()&&ELEVE)h["x-carnet-eleve"]=ELEVE;
+  const r=await fetch(path,{...opts,headers:h});
+  if(r.status===401&&USER&&!path.startsWith("/api/auth"))loggedOut("Ta connexion a expiré ou a été fermée. Reconnecte-toi.");
+  return r;
+}
 
 /* ---------- État ---------- */
 const CLASSES=["6e","5e","4e","3e"];
@@ -502,9 +542,12 @@ async function loadData(){
   if(r.status===401)return"key";
   if(!r.ok)throw new Error("data");
   const d=await r.json();
-  PARENT=d.parent;FOYERS=d.foyers||1;S.kv=d.kv||{};
+  USER=d.user;ENFANTS=d.enfants||[];ELEVE=d.eleve||"";if(isAdult())ls.set("carnet.eleve",ELEVE);
+  PARENT=isAdult()?USER.prenom:"";FOYERS=1;S.kv=d.kv||{};
   S.profil=Object.assign({prenom:"",pins:[],codes:{}},S.kv.profil||{});
   S.profil.codes=S.profil.codes||{};
+  const kid=USER.role==="enfant"?USER:ENFANTS.find(c=>c.id===ELEVE);
+  if(kid)S.profil.prenom=kid.prenom;
   S.parcours=Array.isArray(S.kv.parcours)&&S.kv.parcours.length?S.kv.parcours:[{classe:"5e",annee:"2026-2027"}];
   S.sessions=d.sessions||[];S.signalements=d.signalements||[];
   setYear();loaded=true;return"ok";
@@ -676,7 +719,9 @@ window.addEventListener("resize",setHH);setHH();
 
 /* ---------- Navigation ---------- */
 let view="accueil";
+const KID_VIEWS=["accueil","apprendre","devoirs","reviser","oral"],ADULT_VIEWS=["moi","parent"];
 function go(v){
+  if(USER&&!(isAdult()?ADULT_VIEWS:KID_VIEWS).includes(v))v=isAdult()?"parent":"accueil";
   if(v!==view){stopRec();if(subClose){const f=subClose;subClose=null;f()}if(location.hash==="#cours"){try{history.replaceState(null,"",location.pathname+location.search)}catch(_){}}endSession()}
   view=v;
   document.querySelectorAll("nav button").forEach(b=>{if(b.dataset.v===v)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
@@ -962,10 +1007,6 @@ $("#lsExam").onclick=()=>runQuiz(10,true,{imgs:lsImgs.map(x=>x.blob),mat:$("#lsM
 
 
 /* ---------- Espace parent ---------- */
-async function hash(pin){
-  const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("carnet:"+PARENT+":"+pin));
-  return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("");
-}
 const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc",oral:"Oral",cartes:"Cartes"};
 function counts(R,M){const n={ok:0,mid:0,todo:0,none:0,total:0};R.matieres.forEach(m=>m.themes.forEach(t=>t.c.forEach(([id])=>{n[status(id,M)]++;n.total++})));return n}
 function fillResetMat(){const sel=$("#pResetMat");if(!sel)return;if(sel.dataset.done!==CUR.classe){sel.innerHTML='<option value="all">Toutes les matières</option>'+REF.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("");sel.dataset.done=CUR.classe}fillResetComps()}
@@ -980,12 +1021,14 @@ function fillResetComps(){
   box.onchange=upd;upd();
 }
 function renderParent(){fillResetMat();
-  const has=!!S.profil.codes[PARENT];
-  $("#pLock").classList.toggle("hide",parentOpen);$("#pDash").classList.toggle("hide",!parentOpen);
-  $("#pLockTitle").textContent="Espace parent"+(PARENT&&FOYERS>1?" · "+cap(PARENT):"");
-  $("#pLockTxt").textContent=has?"Entre ton code parent pour voir le suivi.":"Première visite sur cet espace : choisis ton code parent (4 chiffres ou plus). Il sera demandé ensuite.";
-  $("#pForm button").textContent=has?"Ouvrir":"Créer mon code";
+  $("#pLock").classList.add("hide");$("#pDash").classList.toggle("hide",!parentOpen);
   if(!parentOpen)return;
+  $("#pEleveBox").classList.toggle("hide",ENFANTS.length<2);
+  $("#pEleve").innerHTML=ENFANTS.map(c=>`<option value="${esc(c.id)}"${c.id===ELEVE?" selected":""}>${esc(c.prenom+" "+c.nom)}</option>`).join("");
+  $("#pMe").innerHTML="Connecté en tant que <b>"+esc(USER.prenom+" "+USER.nom)+"</b> · identifiant <span class=\"idbox\">"+esc(USER.login)+"</span>";
+  $("#pwUser").value=USER.login;$("#recBox").classList.toggle("hide",USER.role!=="admin");
+  $("#pDeviceTip").textContent="Pour ajouter un appareil (téléphone, tablette, ordinateur) : ouvre "+location.origin+" dans Chrome, installe l'application, puis connecte-toi avec ton identifiant. Chacun a le sien : la progression de l'enfant est la même partout.";
+  renderComptes();
   const p=S.profil.prenom||"l'élève";
   $("#pTitle").textContent="Suivi de "+p+" · "+CUR.classe;
   const kidS=S.sessions.filter(s=>s.profil!=="adulte");
@@ -1003,7 +1046,6 @@ function renderParent(){fillResetMat();
   const what=s=>{const C=s.classe&&s.classe!==CUR.classe?buildComp(s.classe):COMP;const ids=String(s.comp||"").split(",").filter(id=>C[id]);const m=REF.find(x=>x.id===s.mat);return ids.length?ids.map(id=>C[id].nom).join(", "):(m?m.nom+(s.lecon?" · leçon en photo":""):"")};
   $("#pLog").innerHTML=kidS.length?`<table class="stack"><thead><tr><th>Date</th>${FOYERS>1?"<th>Chez</th>":""}<th>Activité</th><th>Sur</th><th>Durée</th><th>Score</th><th>Hors sujet</th></tr></thead><tbody>${kidS.slice(0,30).map(s=>`<tr><td>${esc(new Date(s.t).toLocaleString("fr-FR",{weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))}</td>${FOYERS>1?`<td>${esc(cap(s.parent||""))}</td>`:""}<td>${esc(MLAB[s.mode]||s.mode)}</td><td>${esc(what(s))}</td><td class="n">${esc(s.duree)} min</td><td class="n">${s.total?esc(s.score+"/"+s.total):""}</td><td class="n">${s.horsSujet?esc(s.horsSujet):""}</td></tr>`).join("")}</tbody></table>`:'<p class="small">Aucune séance pour l\'instant.</p>';
   $("#pRep").innerHTML=S.signalements.length?S.signalements.slice(0,15).map(r=>`<details style="border-bottom:1px solid var(--line);padding:8px 0"><summary>${esc(new Date(r.t).toLocaleDateString("fr-FR",{day:"numeric",month:"short"}))} · ${esc(MLAB[r.mode]||r.mode)}${COMP[r.comp]?" · "+esc(COMP[r.comp].nom):""}${r.parent?" · chez "+esc(cap(r.parent)):""}</summary><p class="small" style="white-space:pre-line">${esc(r.extrait)}</p></details>`).join(""):'<p class="small">Aucune erreur signalée.</p>';
-  $("#pName").value=S.profil.prenom||"";
   const R=window.REFS[CUR.classe];
   $("#pSources").textContent="Référentiel "+CUR.classe+" ("+(R?R.annee:"")+") : "+(R?R.sources:"")+" Les notions sont regroupées à titre indicatif : le cahier de textes de la classe reste la référence.";
   $("#pVersion").textContent=BOOTV?"Version de l'app : "+BOOTV:"";
@@ -1013,30 +1055,19 @@ function renderParent(){fillResetMat();
   $("#pShortcut").classList.toggle("hide",!matchMedia("(pointer:fine)").matches);
   renderYear();renderBilans();
 }
-$("#pForm").onsubmit=async e=>{
-  e.preventDefault();const v=$("#pIn").value.trim();$("#pErr").textContent="";
-  if(!/^\d{4,8}$/.test(v)){$("#pErr").textContent="4 chiffres minimum.";return}
-  if(!loaded){$("#pErr").textContent="Connexion impossible pour l'instant.";return}
-  const h=await hash(v);
-  if(!S.profil.codes[PARENT]){S.profil.codes[PARENT]=h;saveProfil()}
-  else if(h!==S.profil.codes[PARENT]){$("#pErr").textContent="Code incorrect.";return}
-  $("#pIn").value="";parentOpen=true;renderParent();
-};
 $("#pList").addEventListener("click",e=>{
   const b=e.target.closest("[data-pin]");if(!b)return;
   const id=b.dataset.pin,p=S.profil.pins||[];
   S.profil.pins=p.includes(id)?p.filter(x=>x!==id):[...p,id];saveProfil();renderParent();
 });
-$("#pNameOk").onclick=()=>{S.profil.prenom=$("#pName").value.trim();saveProfil();renderParent();renderHome()};
-$("#pNewOk").onclick=async()=>{const v=$("#pNew").value.trim();if(!/^\d{4,8}$/.test(v)){$("#pNewMsg").textContent="4 chiffres minimum.";return}S.profil.codes[PARENT]=await hash(v);saveProfil();$("#pNew").value="";$("#pNewMsg").textContent="Code changé."};
-$("#pLockBtn").onclick=()=>{parentOpen=false;renderParent()};
-const myLink=()=>location.origin+"/?k="+encodeURIComponent(KEY);
+const myLink=()=>location.origin+"/";
 $("#pShortcut").onclick=()=>{
   const blob=new Blob(["[InternetShortcut]\r\nURL="+myLink()+"\r\nIconFile="+location.origin+"/favicon.ico\r\nIconIndex=0\r\n"],{type:"application/octet-stream"});
   const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(blob),download:"Mon carnet.url"});
   document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
 };
-$("#pCopy").onclick=async()=>{try{await navigator.clipboard.writeText(myLink());$("#pCopyMsg").textContent="Lien copié."}catch(_){$("#pCopyMsg").textContent=myLink()}};
+$("#pCopy").onclick=async()=>{try{await navigator.clipboard.writeText(myLink());$("#pCopyMsg").textContent="Adresse copiée."}catch(_){$("#pCopyMsg").textContent=myLink()}};
+$("#pEleve").onchange=async()=>{ELEVE=$("#pEleve").value;ls.set("carnet.eleve",ELEVE);try{await loadData()}catch(_){}renderAll();renderParent()};
 
 /* ---------- Année scolaire ---------- */
 const nextClasse=c=>{const i=CLASSES.indexOf(c);return i>=0&&i<CLASSES.length-1?CLASSES[i+1]:null};
@@ -1364,7 +1395,7 @@ function bumpStreak(l){
   if(d.streak.last===t)return;
   d.streak.n=d.streak.last===yy?d.streak.n+1:1;d.streak.last=t;adSave(l);
 }
-function showMoiTab(){let on=false;try{on=localStorage.getItem("carnet.moi")==="1"}catch(_){}$("#navMoi").classList.toggle("hide",!on)}
+function showMoiTab(){}
 function moOpen(){$("#moSetup").classList.add("hide");const r=$("#moRun");r.classList.remove("hide");openSub(()=>{stopRec();endSession();renderMoi()});return r}
 function renderMoi(){
   $("#moLock").classList.toggle("hide",parentOpen);$("#moMain").classList.toggle("hide",!parentOpen);
@@ -1386,16 +1417,6 @@ function renderMoi(){
   $("#moRepeat").disabled=!Rec;
 }
 $("#moLang").onclick=e=>{const b=e.target.closest("[data-l]");if(b){moLang=b.dataset.l;renderMoi()}};
-async function unlock(v){
-  if(!/^\d{4,8}$/.test(v))return"4 chiffres minimum.";
-  if(!loaded)return"Connexion impossible pour l'instant.";
-  const h=await hash(v);
-  if(!S.profil.codes[PARENT]){S.profil.codes[PARENT]=h;saveProfil()}
-  else if(h!==S.profil.codes[PARENT])return"Code incorrect.";
-  parentOpen=true;return"";
-}
-$("#moForm").onsubmit=async e=>{e.preventDefault();const err=await unlock($("#moIn").value.trim());$("#moErr").textContent=err;if(!err){$("#moIn").value="";renderMoi()}};
-$("#pMoi").onclick=()=>{try{localStorage.setItem("carnet.moi","1")}catch(_){}showMoiTab();go("moi")};
 $("#moPick").onclick=e=>{const b=e.target.closest("[data-pt]");if(b)moExplain(b.dataset.pt)};
 $("#moFree").onsubmit=e=>{e.preventDefault();const t=$("#moFreeIn").value.trim();if(t.length>2){$("#moFreeIn").value="";moExplain(t,true)}};
 $("#moRepeat").onclick=()=>runRepeat(moLang,"",Object.assign(ADU(moLang),{topic:$("#moRepTheme").value}));
@@ -1522,21 +1543,186 @@ $("#pBackup").onclick=async()=>{
   }catch(_){msg.textContent="Impossible pour le moment. Vérifie la connexion internet."}
 };
 
+/* ---------- Écran de connexion ---------- */
+const PWHINT={enfant:"6 caractères minimum",adulte:"8 caractères minimum"};
+function field(id,label,type,ac,extra){return `<label class="f" for="${id}">${label}</label><input type="${type}" id="${id}" autocomplete="${ac}" ${extra||""}>`}
+const showPw=`<label class="small" style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="auShow" style="width:18px;height:18px"> Afficher le mot de passe</label>`;
+let setupInfo=null;
+function authView(mode,opt={}){
+  unveil();$("#auth").classList.remove("hide");
+  const box=$("#authBox"),last=ls.get("carnet.login");
+  const back=`<div class="links"><button type="button" data-au="login">← Retour à la connexion</button></div>`;
+  if(mode==="login")box.innerHTML=`<h2>Connexion</h2><p class="lead">Bienvenue dans ton carnet.</p>
+    <form id="auForm">${field("auLogin","Identifiant (prénom.nom)","text","username",`autocapitalize="none" spellcheck="false" value="${esc(opt.login||last)}"`)}${field("auPwd","Mot de passe","password","current-password")}${showPw}
+    <p class="err" id="auErr" role="alert"></p><button class="btn" type="submit">Se connecter</button></form>
+    <div class="links"><button type="button" data-au="activate">Première connexion (j'ai un code d'activation)</button><button type="button" data-au="forgot">Mot de passe oublié ?</button></div>`;
+  if(mode==="activate")box.innerHTML=`<h2>Première connexion</h2><p class="lead">Saisis ton identifiant et le code d'activation que ton parent t'a donné, puis choisis ton mot de passe.</p>
+    <form id="auForm">${field("auLogin","Identifiant (prénom.nom)","text","username",`autocapitalize="none" spellcheck="false" value="${esc(opt.login||last)}"`)}${field("auCode","Code d'activation (6 caractères)","text","one-time-code",'autocapitalize="characters" spellcheck="false" maxlength="12"')}
+    ${field("auPwd","Choisis ton mot de passe","password","new-password")}<p class="small" style="margin:6px 0 0">${PWHINT.enfant} pour un enfant, ${PWHINT.adulte} pour un adulte. Choisis-en un que tu retiens, mais que les autres ne devinent pas.</p>${field("auPwd2","Recopie ton mot de passe","password","new-password")}${showPw}
+    <p class="err" id="auErr" role="alert"></p><button class="btn" type="submit">Activer mon compte</button></form>${back}`;
+  if(mode==="forgot")box.innerHTML=`<h2>Mot de passe oublié</h2>
+    <p>Demande à ton parent de toucher <b>« Réinitialiser »</b> à côté de ton nom, dans <b>Suivi › Comptes</b>. Il te donnera un nouveau code d'activation : saisis-le dans « Première connexion » et choisis un nouveau mot de passe.</p>
+    <div class="links"><button type="button" data-au="activate">J'ai un code d'activation</button><button type="button" data-au="recover">Je suis l'admin : utiliser mon code de secours</button><button type="button" data-au="login">← Retour à la connexion</button></div>`;
+  if(mode==="recover")box.innerHTML=`<h2>Code de secours</h2><p class="lead">Réservé à l'admin. Le code de secours t'a été donné à la création des comptes (rangé dans ton gestionnaire de mots de passe).</p>
+    <form id="auForm">${field("auLogin","Identifiant","text","username",`autocapitalize="none" spellcheck="false" value="${esc(last)}"`)}${field("auCode","Code de secours","text","off",'autocapitalize="characters" spellcheck="false"')}
+    ${field("auPwd","Nouveau mot de passe","password","new-password")}${field("auPwd2","Recopie le nouveau mot de passe","password","new-password")}${showPw}
+    <p class="err" id="auErr" role="alert"></p><button class="btn" type="submit">Changer mon mot de passe</button></form>${back}`;
+  if(mode==="setup")box.innerHTML=`<h2>Création des comptes</h2><p class="lead">Le carnet passe aux comptes personnels : chacun aura son identifiant et son mot de passe. La progression actuelle sera rattachée au compte de ton enfant, et « Mes langues » au tien.</p>
+    <form id="auForm"><fieldset><legend>Toi (admin et parent)</legend>${field("suAP","Prénom","text","given-name")}${field("suAN","Nom","text","family-name")}${field("suAE","E-mail (facultatif)","email","email")}
+    ${field("auPwd","Ton mot de passe","password","new-password")}<p class="small" style="margin:6px 0 0">${PWHINT.adulte}. Ton gestionnaire de mots de passe peut le générer et le retenir.</p>${field("auPwd2","Recopie ton mot de passe","password","new-password")}${showPw}</fieldset>
+    <fieldset><legend>Ton enfant</legend>${field("suCP","Prénom","text","off")}${field("suCN","Nom","text","off")}<p class="small" style="margin:8px 0 0">Son identifiant sera prénom.nom. Elle choisira son mot de passe à sa première connexion, avec un code que tu lui donneras.</p></fieldset>
+    <p class="err" id="auErr" role="alert"></p><button class="btn" type="submit">Créer les comptes</button></form>`;
+  if(mode==="setupDone"){const r=setupInfo;box.innerHTML=`<h2>C'est prêt !</h2>
+    <p><b>Ton identifiant :</b> <span class="idbox">${esc(r.user.login)}</span></p>
+    <p><b>Ton code de secours</b> (si tu oublies ton mot de passe) :<br><span class="codebox">${esc(r.recovery)}</span><br><span class="small">Range-le maintenant dans Proton Pass, avec ton identifiant. Il ne sera plus jamais affiché.</span></p>
+    <p><b>Pour ${esc(r.enfant.prenom)} :</b> identifiant <span class="idbox">${esc(r.enfant.login)}</span>, code d'activation<br><span class="codebox">${esc(r.enfant.code)}</span><br><span class="small">Valable 7 jours. Sur sa tablette : ouvre le carnet, « Première connexion », puis saisis ces deux informations. Tu retrouveras ce code dans Suivi › Comptes.</span></p>
+    <label class="small" style="display:flex;gap:8px;align-items:center;margin:14px 0"><input type="checkbox" id="suOk" style="width:18px;height:18px"> J'ai rangé mon code de secours</label>
+    <button class="btn" type="button" id="suGo" disabled>Continuer</button>`;
+    $("#suOk").onchange=e=>{$("#suGo").disabled=!e.target.checked};$("#suGo").onclick=()=>{$("#auth").classList.add("hide");start()};return}
+  if(mode==="nosetup")box.innerHTML=`<h2>Carnet pas encore configuré</h2><p>Les comptes n'ont pas encore été créés. Ouvre le carnet sur un appareil où il fonctionnait déjà (le téléphone ou l'ordinateur du parent) pour les créer.</p>`;
+  if(mode==="notready")box.innerHTML=`<h2>Mise en route en cours</h2><p>Le carnet est en train de passer aux comptes personnels. Réessaie dans quelques minutes.</p><div class="links"><button type="button" onclick="location.reload()">Réessayer</button></div>`;
+  if(mode==="offline")box.innerHTML=`<h2>Pas de connexion</h2><p>Impossible de joindre le carnet. Vérifie la connexion internet.</p><div class="links"><button type="button" onclick="location.reload()">Réessayer</button></div>`;
+  if(opt.msg){const e=$("#auErr");if(e)e.textContent=opt.msg}
+  box.querySelectorAll("[data-au]").forEach(b=>b.onclick=()=>authView(b.dataset.au,{login:($("#auLogin")||{}).value}));
+  const sh=$("#auShow");if(sh)sh.onchange=()=>box.querySelectorAll("#auPwd,#auPwd2").forEach(i=>i.type=sh.checked?"text":"password");
+  const f=$("#auForm");if(f)f.onsubmit=e=>{e.preventDefault();authSubmit(mode)};
+  const first=box.querySelector("input:not([value]),input[value='']");if(first&&matchMedia("(pointer:fine)").matches)first.focus();
+}
+async function authSubmit(mode){
+  const v=id=>($(id)||{}).value||"",err=$("#auErr"),btn=$("#auForm button[type=submit]");err.textContent="";
+  const pw=v("#auPwd"),pw2=v("#auPwd2");
+  if(mode!=="login"&&pw!==pw2){err.textContent="Les deux mots de passe ne sont pas identiques.";return}
+  let body;
+  if(mode==="login")body={op:"login",login:v("#auLogin"),password:pw};
+  if(mode==="activate")body={op:"activate",login:v("#auLogin"),code:v("#auCode"),password:pw};
+  if(mode==="recover")body={op:"recover",login:v("#auLogin"),code:v("#auCode"),password:pw};
+  if(mode==="setup")body={op:"setup",familyKey:ls.get("carnet.key"),admin:{prenom:v("#suAP"),nom:v("#suAN"),email:v("#suAE"),password:pw},enfant:{prenom:v("#suCP"),nom:v("#suCN")}};
+  if(body.login!==undefined&&!body.login.trim()){err.textContent="Saisis ton identifiant.";return}
+  btn.disabled=true;const old=btn.textContent;btn.textContent="Un instant…";
+  try{
+    const r=await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const d=await r.json().catch(()=>({}));
+    if(!r.ok){err.textContent=d.error||"Ça n'a pas marché. Réessaie.";if(d.activate)setTimeout(()=>authView("activate",{login:v("#auLogin")}),1800);return}
+    TOKEN=d.token;ls.set("carnet.session",TOKEN);ls.set("carnet.login",d.user.login);ls.set("carnet.key","");USER=d.user;
+    if(mode==="setup"){setupInfo=d;authView("setupDone");return}
+    if(mode==="recover"){setupInfo={recovery:d.recovery};$("#authBox").innerHTML=`<h2>Mot de passe changé</h2><p><b>Ton nouveau code de secours :</b><br><span class="codebox">${esc(d.recovery)}</span><br><span class="small">L'ancien ne marche plus. Range celui-ci dans Proton Pass.</span></p><button class="btn" type="button" id="suGo">Continuer</button>`;$("#suGo").onclick=()=>{$("#auth").classList.add("hide");start()};return}
+    $("#auth").classList.add("hide");start();
+  }catch(_){err.textContent="Pas de connexion internet. Réessaie."}
+  finally{btn.disabled=false;btn.textContent=old}
+}
+// Quand l'app revient au premier plan, on vérifie que la connexion est toujours valable
+// (mot de passe réinitialisé, appareil déconnecté par le parent…).
+let lastCheck=0;
+document.addEventListener("visibilitychange",async()=>{
+  if(document.visibilityState!=="visible"||!USER||Date.now()-lastCheck<30000)return;lastCheck=Date.now();
+  try{const r=await fetch("/api/auth",{headers:{"x-carnet-session":TOKEN}});if(r.status===401&&USER)loggedOut("Ta connexion a été fermée. Reconnecte-toi.")}catch(_){}
+});
+function loggedOut(msg){
+  TOKEN="";ls.set("carnet.session","");USER=null;loaded=false;parentOpen=false;stopRec();
+  authView("login",{msg});
+}
+$("#outBtn").onclick=async()=>{
+  if(!confirm("Se déconnecter de cet appareil ?"))return;
+  endSession();try{await fetch("/api/auth",{method:"POST",headers:{"Content-Type":"application/json","x-carnet-session":TOKEN},body:JSON.stringify({op:"logout"})})}catch(_){}
+  TOKEN="";ls.set("carnet.session","");location.reload();
+};
+function applyRole(){
+  const adult=isAdult();parentOpen=adult;
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("hide",!(adult?ADULT_VIEWS:KID_VIEWS).includes(b.dataset.v)));
+  $("#outBtn").classList.remove("hide");
+  const kid=adult?ENFANTS.find(c=>c.id===ELEVE):null;
+  $("#who").textContent=adult?USER.prenom+(kid?" · suivi de "+kid.prenom+" ("+CUR.classe+")":""):(USER.prenom+" · "+CUR.classe);
+}
+
+/* ---------- Comptes ---------- */
+let AC=null;
+const ETAT={actif:["Actif",""],en_attente:["En attente de première connexion","warn"],code_expire:["Code expiré : réinitialise","bad"],bloque:["Bloqué 15 min (trop d'essais)","bad"]};
+const ROLE={admin:"Admin",parent:"Parent",enfant:"Enfant"};
+async function renderComptes(){
+  const box=$("#acList");
+  try{const r=await api("/api/comptes");if(!r.ok)throw 0;AC=await r.json()}catch(_){box.innerHTML='<p class="small">Liste des comptes indisponible pour le moment.</p>';return}
+  const byId=Object.fromEntries(AC.users.map(u=>[u.id,u])),admin=USER.role==="admin";
+  box.innerHTML=AC.users.map(u=>{
+    const me=u.id===AC.me,[et,cl]=ETAT[u.etat]||[u.etat,""];
+    const devs=u.appareils.map(d=>esc(d.agent)+(d.actuel?" (celui-ci)":"")+" · vu le "+new Date(d.vu).toLocaleDateString("fr-FR",{day:"numeric",month:"short"})).join("<br>");
+    const rel=u.role==="enfant"?(u.parents.length?"Suivi par "+u.parents.map(id=>byId[id]?byId[id].prenom:"").filter(Boolean).join(", "):""):(u.enfants.length?"Suit "+u.enfants.map(id=>byId[id]?byId[id].prenom:"").filter(Boolean).join(", "):"");
+    return `<div class="acc"><div><b>${esc(u.prenom+" "+u.nom)}</b>${me?" (toi)":""} · <span class="idbox" style="font-size:15px">${esc(u.login)}</span></div>
+      <div class="tags"><span class="tag">${ROLE[u.role]}</span><span class="tag ${cl}">${esc(et)}</span>${u.appareils.length?`<span class="tag">${u.appareils.length} appareil${u.appareils.length>1?"s":""} connecté${u.appareils.length>1?"s":""}</span>`:""}</div>
+      ${rel?`<p class="small" style="margin:2px 0">${esc(rel)}</p>`:""}${devs?`<p class="small" style="margin:2px 0">${devs}</p>`:""}
+      <div class="row">${me?(u.appareils.length>1?`<button class="btn ghost" type="button" data-ac="logout_all" data-id="${u.id}">Déconnecter mes autres appareils</button>`:""):`<button class="btn ghost" type="button" data-ac="reset" data-id="${u.id}">Réinitialiser le mot de passe</button>${u.appareils.length?`<button class="btn ghost" type="button" data-ac="logout_all" data-id="${u.id}">Déconnecter ses appareils</button>`:""}${admin?`<button class="btn ghost" type="button" data-ac="delete" data-id="${u.id}">Supprimer</button>`:""}`}</div></div>`;
+  }).join("");
+  $("#acRoleRow").classList.toggle("hide",!admin);if(!admin)$("#acRole").value="enfant";
+  $("#acKids").innerHTML=AC.users.filter(u=>u.role==="enfant").map(u=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0"><input type="checkbox" value="${u.id}" style="width:18px;height:18px" checked> ${esc(u.prenom+" "+u.nom)}</label>`).join("")||'<p class="small">Aucun enfant pour l\'instant.</p>';
+  $("#acParentBox").classList.toggle("hide",$("#acRole").value!=="parent");
+}
+function showCode(d,what){
+  $("#acResult").innerHTML=`<div class="sheet" style="margin:0;box-shadow:none;border:2px solid var(--line);padding-left:20px"><p style="margin-top:0"><b>${esc(what)}</b></p><p>Identifiant : <span class="idbox">${esc(d.login)}</span><br>Code d'activation : <span class="codebox">${esc(d.code)}</span></p><p class="small">Valable 7 jours. ${esc(d.prenom)} ouvre le carnet, touche « Première connexion », saisit ces deux informations puis choisit son mot de passe.</p><button class="btn ghost" type="button" id="acCopy">Copier</button></div>`;
+  $("#acCopy").onclick=async()=>{const t="Carnet : "+location.origin+"\nIdentifiant : "+d.login+"\nCode d'activation : "+d.code+" (valable 7 jours, à saisir dans « Première connexion »)";try{await navigator.clipboard.writeText(t);$("#acCopy").textContent="Copié"}catch(_){}};
+  $("#acResult").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+$("#acRole").onchange=()=>$("#acParentBox").classList.toggle("hide",$("#acRole").value!=="parent");
+$("#acForm").onsubmit=async e=>{
+  e.preventDefault();const msg=$("#acMsg");msg.textContent="";
+  const role=$("#acRole").value,prenom=$("#acPrenom").value.trim(),nom=$("#acNom").value.trim();
+  if(!prenom||!nom){msg.textContent="Prénom et nom obligatoires.";return}
+  const body={op:"create",role,prenom,nom};
+  if(role==="parent"){body.email=$("#acEmail").value.trim();body.enfants=[...$("#acKids").querySelectorAll("input:checked")].map(i=>i.value)}
+  try{const r=await api("/api/comptes",{method:"POST",body:JSON.stringify(body)});const d=await r.json();if(!r.ok){msg.textContent=d.error||"Ça n'a pas marché.";return}
+    $("#acPrenom").value="";$("#acNom").value="";$("#acEmail").value="";showCode(d,"Compte créé pour "+d.prenom);await renderComptes();
+    if(role==="enfant"){try{await loadData()}catch(_){}applyRole()}
+  }catch(_){msg.textContent="Pas de connexion internet."}
+};
+$("#acList").addEventListener("click",async e=>{
+  const b=e.target.closest("[data-ac]");if(!b)return;const u=AC.users.find(x=>x.id===b.dataset.id),op=b.dataset.ac;
+  const q={reset:"Réinitialiser le mot de passe de "+u.prenom+" ?\nSes appareils seront déconnectés et un nouveau code d'activation sera créé.",logout_all:u.id===AC.me?"Déconnecter tes autres appareils ?":"Déconnecter tous les appareils de "+u.prenom+" ?",delete:"Supprimer le compte de "+u.prenom+" ("+u.login+") ?\nSa progression reste enregistrée dans la base et les sauvegardes, mais plus personne ne pourra se connecter avec ce compte."}[op];
+  if(!confirm(q))return;
+  b.disabled=true;
+  try{const r=await api("/api/comptes",{method:"POST",body:JSON.stringify({op,id:u.id})});const d=await r.json();if(!r.ok){alert(d.error||"Ça n'a pas marché.");return}
+    if(op==="reset")showCode(d,"Nouveau code pour "+d.prenom);
+    await renderComptes();if(op==="delete"){try{await loadData()}catch(_){}renderAll();applyRole()}
+  }catch(_){}finally{b.disabled=false}
+});
+$("#pwForm").onsubmit=async e=>{
+  e.preventDefault();const m=$("#pwMsg"),n=$("#pwNew").value;m.textContent="";
+  if(n!==$("#pwNew2").value){m.textContent="Les deux nouveaux mots de passe ne sont pas identiques.";return}
+  try{const r=await api("/api/auth",{method:"POST",body:JSON.stringify({op:"password",old:$("#pwOld").value,password:n})});const d=await r.json();
+    if(!r.ok){m.textContent=d.error||"Ça n'a pas marché.";return}
+    ["#pwOld","#pwNew","#pwNew2"].forEach(i=>$(i).value="");m.textContent="Mot de passe changé. Tes autres appareils ont été déconnectés.";renderComptes();
+  }catch(_){m.textContent="Pas de connexion internet."}
+};
+$("#recForm").onsubmit=async e=>{
+  e.preventDefault();const m=$("#recMsg");m.textContent="";
+  try{const r=await api("/api/auth",{method:"POST",body:JSON.stringify({op:"recovery",old:$("#recPwd").value})});const d=await r.json();
+    if(!r.ok){m.textContent=d.error||"Ça n'a pas marché.";return}
+    $("#recPwd").value="";$("#recOut").innerHTML=`<p>Nouveau code de secours :<br><span class="codebox">${esc(d.recovery)}</span><br><span class="small">Range-le dans Proton Pass. L'ancien ne marche plus.</span></p>`;
+  }catch(_){m.textContent="Pas de connexion internet."}
+};
+
 /* ---------- Démarrage ---------- */
 function renderAll(){fillDv();renderHome();renderAp();renderRv();if(view==="parent")renderParent()}
 window.addEventListener("pagehide",endSession);
-async function boot(){
-  if(!KEY){veil("Lien incomplet","Ouvre ton carnet avec le lien ou le raccourci que tu as reçu.","none");return}
-  const vP=getV();
+async function start(){
+  veil("Ouverture de ton carnet…","");
   let st;
   try{st=await loadData()}catch(_){st="err"}
-  if(st==="key"){try{localStorage.removeItem("carnet.key")}catch(_){}veil("Ce lien ne fonctionne plus","Demande le bon lien à l'autre parent ou à la personne qui a installé le carnet.","none");return}
-  if(st==="err"){S.parcours=[{classe:"5e",annee:"2026-2027"}];setYear();banner("Impossible de joindre le serveur. Vérifie la connexion internet puis relance l'app. Rien ne sera enregistré en attendant.")}
-  renderAll();
+  if(st==="key")return loggedOut("Ta connexion a expiré. Reconnecte-toi.");
+  if(st==="err"){unveil();return authView("offline")}
+  renderAll();applyRole();go(isAdult()?"parent":"accueil");unveil();
+}
+async function boot(){
+  const vP=getV();
+  let r,a={};
+  try{r=await fetch("/api/auth",{headers:{"x-carnet-session":TOKEN}});a=await r.json().catch(()=>({}))}catch(_){r=null}
   BOOTV=await vP;
   let last=null;try{last=localStorage.getItem("carnet.v");if(BOOTV)localStorage.setItem("carnet.v",BOOTV)}catch(_){}
-  if(BOOTV&&last&&last!==BOOTV){veil("Mise à jour installée","Ton carnet est à jour.","done");setTimeout(unveil,1600)}
-  else unveil();
+  const updated=BOOTV&&last&&last!==BOOTV;
+  if(!r)return authView("offline");
+  if(a.ready===false)return authView("notready");
+  if(r.status===401){TOKEN="";ls.set("carnet.session","");return a.setup?authView(ls.get("carnet.key")?"setup":"nosetup"):authView("login")}
+  if(!r.ok)return authView("offline");
+  USER=a.user;
+  await start();
+  if(updated){veil("Mise à jour installée","Ton carnet est à jour.","done");setTimeout(unveil,1600)}
 }
 boot();
 }
