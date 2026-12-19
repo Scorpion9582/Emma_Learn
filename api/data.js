@@ -2,7 +2,7 @@
 // et l'espace « Mes langues » de l'adulte connecté.
 import { getUser, resolveEleve, childrenOf, deny, noCache, body, sb, exportAll } from "./_lib.js";
 
-const KEY_OK = /^(profil|parcours|maitrise:[0-9a-z]+:\d{4}-\d{4}|adulte:[a-z]{2})$/;
+const KEY_OK = /^(profil|parcours|prefs|maitrise:[0-9a-z]+:\d{4}-\d{4}|adulte:[a-z]{2})$/;
 const ADULT_KEY = /^adulte:/;
 const q = (s) => encodeURIComponent(s);
 const strip = (rows) => Object.fromEntries((rows || []).map((r) => [r.k.slice(r.k.indexOf("/") + 1), r.v]));
@@ -31,7 +31,8 @@ export default async function handler(req, res) {
     const eleve = await resolveEleve(me, String(wanted));
     const adult = me.role !== "enfant";
     // Propriétaire d'une clé : l'adulte pour « Mes langues », sinon l'élève suivi.
-    const ownerOf = (k) => (ADULT_KEY.test(k) ? (adult ? me.id : null) : eleve);
+    // Préférences (thème…) : toujours celles de la personne connectée.
+    const ownerOf = (k) => (k === "prefs" ? me.id : ADULT_KEY.test(k) ? (adult ? me.id : null) : eleve);
 
     if (req.method === "GET" && req.query && req.query.export === "1") {
       if (!adult) return res.status(403).json({ error: "Réservé aux parents." });
@@ -42,13 +43,15 @@ export default async function handler(req, res) {
     if (req.method === "GET") {
       const owners = [eleve, adult ? me.id : null].filter(Boolean);
       const inOwners = "(" + owners.map((o) => '"' + o + '"').join(",") + ")";
-      const [kvE, kvA, sessions, signalements] = await Promise.all([
+      const [kvE, kvA, kvP, sessions, signalements] = await Promise.all([
         eleve ? sb("kv?select=k,v&k=like." + q(eleve + "/*")) : [],
         adult ? sb("kv?select=k,v&k=like." + q(me.id + "/adulte:*")) : [],
+        adult ? sb("kv?select=k,v&k=eq." + q(me.id + "/prefs")) : [],
         owners.length ? sb("events?select=data&kind=eq.session&owner=in." + inOwners + "&order=t.desc&limit=300") : [],
         eleve ? sb("events?select=data&kind=eq.signalement&owner=eq." + q(eleve) + "&order=t.desc&limit=60") : [],
       ]);
-      const kv = { ...strip((kvE || []).filter((r) => !ADULT_KEY.test(r.k.slice(r.k.indexOf("/") + 1)))), ...strip(kvA) };
+      const childKey = (r) => { const k = r.k.slice(r.k.indexOf("/") + 1); return !ADULT_KEY.test(k) && !(adult && k === "prefs"); };
+      const kv = { ...strip((kvE || []).filter(childKey)), ...strip(kvA), ...strip(kvP) };
       return res.status(200).json({
         user: { id: me.id, role: me.role, prenom: me.prenom, nom: me.nom, login: me.login },
         eleve,
