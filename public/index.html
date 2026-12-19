@@ -53,6 +53,9 @@ html[data-theme=ocean]{--blue:light-dark(#0e6e8c,#79cfe6);--blues:light-dark(#e0
 html[data-theme=foret]{--bg:light-dark(#f1f2ea,#121512);--blue:light-dark(#2f6b3a,#8fd49b);--blues:light-dark(#e6f1e7,#1e3322);--red:light-dark(#9a6a2f,#e0b27a)}
 html[data-theme=framboise]{--blue:light-dark(#b5195f,#ff8fc0);--blues:light-dark(#fbe5ef,#3d1f2e);--red:light-dark(#7b3fbf,#c9a3ff)}
 html[data-theme=nuit]{color-scheme:dark}
+html[data-theme=musique]{--bg:light-dark(#f6f2f8,#141219);--blue:light-dark(#4b2bb8,#b8a6ff);--blues:light-dark(#ece7fb,#2a2448);--red:light-dark(#ef5a4c,#ff9c8f);--hl:#ffd23f}
+html[data-theme=musique] .top{background-image:linear-gradient(#ffffff26 1px,transparent 1px);background-size:100% 9px;background-position:0 4px}
+html[data-theme=musique] .brand::after{content:"♪ ♫";font-size:20px;color:#ffd23f;margin-left:4px}
 html[data-theme=noel] .top{background-image:radial-gradient(circle,#fff9 1.6px,transparent 2.2px),radial-gradient(circle,#fff5 1px,transparent 1.6px);background-size:34px 34px,21px 21px;background-position:0 0,10px 12px}
 html[data-theme=halloween] .top{background-image:radial-gradient(circle,#ffb34780 2px,transparent 2.6px);background-size:30px 30px}
 html[data-theme=paques] .top{background-image:radial-gradient(ellipse 4px 5px,#ffe06699 60%,transparent 70%),radial-gradient(ellipse 4px 5px,#9fe3b799 60%,transparent 70%);background-size:44px 44px,44px 44px;background-position:0 0,22px 22px}
@@ -1572,7 +1575,7 @@ $("#pBackup").onclick=async()=>{
 // Le thème habituel reste celui par défaut ; « Selon la période » l'habille pour les fêtes.
 const THEMES={auto:{nom:"Selon la période",c:"conic-gradient(#b3192e 0 25%,#5b2a86 0 50%,#7a4fc2 0 75%,#0b7fa3 0)"},classique:{nom:"Classique",c:"#2343c9"},
   noel:{nom:"Noël",c:"#b3192e",fete:"Joyeuses fêtes"},halloween:{nom:"Halloween",c:"#5b2a86",fete:"Joyeux Halloween"},paques:{nom:"Pâques",c:"#7a4fc2",fete:"Joyeuses Pâques"},ete:{nom:"Été",c:"#0b7fa3",fete:"Bonnes vacances"},
-  ocean:{nom:"Océan",c:"#0e6e8c"},foret:{nom:"Forêt",c:"#2f6b3a"},framboise:{nom:"Framboise",c:"#b5195f"},nuit:{nom:"Nuit",c:"#1c1f28"}};
+  ocean:{nom:"Océan",c:"#0e6e8c"},foret:{nom:"Forêt",c:"#2f6b3a"},framboise:{nom:"Framboise",c:"#b5195f"},musique:{nom:"Musique",c:"#4b2bb8"},nuit:{nom:"Nuit",c:"#1c1f28"}};
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=((h+l-7*m+114)%31)+1;return new Date(y,mo-1,da)}
 function periodTheme(d=new Date()){
   const m=d.getMonth()+1,j=d.getDate(),md=m*100+j;
