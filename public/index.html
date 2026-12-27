@@ -661,7 +661,8 @@ async function aiStream(system,messages,images,onText,guard){
 async function aiJson(system,prompt,images){
   const r=await api("/api/ai",{method:"POST",body:JSON.stringify({kind:"json",system,messages:[{role:"user",content:prompt}],images})});
   if(!r.ok)throw aiError(r);
-  const {text}=await r.json();const a=text.indexOf("{"),b=text.lastIndexOf("}");
+  const d=await r.json();if(d.json)return d.json;
+  const text=d.text||"",a=text.indexOf("{"),b=text.lastIndexOf("}");
   return JSON.parse(text.slice(a,b+1));
 }
 
@@ -976,7 +977,8 @@ ${forme}`;
   let qs;
   try{
     const images=lesson?await Promise.all(lesson.imgs.map(toB64)):null;
-    const r=await aiJson(base(mat),prompt,images);
+    let r;
+    try{r=await aiJson(base(mat),prompt,images)}catch(e1){if(e1&&(e1.illisible||e1.img))throw e1;run.querySelector(".lead").textContent="Encore un instant, je refais tes questions…";r=await aiJson(base(mat),prompt,images)}
     if(r&&r.erreur)throw Object.assign(new Error("illisible"),{illisible:true});
     qs=(r&&r.questions||[]).filter(q=>q&&typeof q.question==="string"&&Array.isArray(q.choix)&&q.choix.length===4&&Number.isInteger(q.bonne)&&q.bonne>=0&&q.bonne<4).slice(0,n);
     if(!qs.length)throw new Error("vide");

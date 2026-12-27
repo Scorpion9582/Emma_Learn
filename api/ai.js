@@ -99,19 +99,32 @@ export default async function handler(req, res) {
 
   // Génération de quiz : réponse complète en une fois.
   if (b.kind === "json") {
+    const model = Array.isArray(b.images) && b.images.length ? MODEL_CHAT() : MODEL_QUIZ();
+    const ask = async (max, msgs) => {
+      const r = await fetch(API, { method: "POST", headers: headers(), body: JSON.stringify({ model, max_tokens: max, system, messages: msgs }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || "Erreur Claude"), { status: r.status });
+      return { text: (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join(""), stop: j.stop_reason };
+    };
     try {
-      const r = await fetch(API, {
-        method: "POST",
-        headers: headers(),
-        body: JSON.stringify({ model: Array.isArray(b.images) && b.images.length ? MODEL_CHAT() : MODEL_QUIZ(), max_tokens: 4000, system, messages }),
-      });
-      const j = await r.json();
-      if (!r.ok) return res.status(r.status === 429 ? 429 : 502).json({ error: (j.error && j.error.message) || "Erreur Claude" });
-      const text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("");
-      return res.status(200).json({ text });
+      let a = await ask(6000, messages);
+      let json = parseLoose(a.text);
+      // Réponse coupée ou mal formée : un second essai, plus court et plus strict.
+      if (!json) {
+        console.error("quiz JSON illisible", a.stop, a.text.slice(0, 300), "…", a.text.slice(-200));
+        const retry = messages.map((m, i) => i === messages.length - 1 && typeof m.content === "string"
+          ? { ...m, content: m.content + "\n\nImportant : réponds UNIQUEMENT avec un objet JSON valide et complet, sans texte avant ni après, sans bloc de code. Explications très courtes." }
+          : m);
+        a = await ask(8000, retry);
+        json = parseLoose(a.text);
+        if (!json) console.error("quiz JSON illisible (2e essai)", a.stop, a.text.slice(0, 300));
+      }
+      if (!json) return res.status(502).json({ error: "Réponse de l'IA illisible.", code: "format" });
+      return res.status(200).json({ json, text: a.text });
     } catch (e) {
       console.error(e);
-      return res.status(502).json({ error: "Claude ne répond pas." });
+      const st = e.status === 429 ? 429 : 502;
+      return res.status(st).json({ error: e.message || "Claude ne répond pas." });
     }
   }
 
@@ -176,4 +189,16 @@ export default async function handler(req, res) {
     res.write("\n\n(La connexion a été coupée. Réessaie.)");
   }
   res.end();
+}
+
+// Lit un JSON même entouré de texte ou d'un bloc de code, avec virgules en trop.
+function parseLoose(t) {
+  t = String(t || "").replace(/```(?:json)?/gi, "");
+  const a = t.indexOf("{"), z = t.lastIndexOf("}");
+  if (a < 0 || z <= a) return null;
+  const raw = t.slice(a, z + 1);
+  for (const c of [raw, raw.replace(/,\s*([}\]])/g, "$1").replace(/[\u201c\u201d]/g, '"')]) {
+    try { return JSON.parse(c); } catch (_) {}
+  }
+  return null;
 }
