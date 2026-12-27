@@ -733,11 +733,14 @@ function makeChat(root,{mode,mat,comp,system,display,images,onUserMsg,guard,lang
         d.classList.add("guard");d.innerHTML=fmt(out.text);
       }else{hist.push({role:"assistant",content:out.text});d.innerHTML=fmt(out.text,lang);addReport(d,out.text);if(onReply)onReply(out.text)}
     }catch(e){d.innerHTML=esc(errMsg(e));hist.pop();userCount--}
-    finally{busy=false;form.querySelector("button").disabled=false;ta.focus()}
+    finally{busy=false;form.querySelector("button").disabled=false;
+      // Sur tablette ou téléphone, le clavier ne s'ouvre pas tout seul : il cacherait la correction.
+      if(matchMedia("(pointer:fine)").matches)ta.focus();else d.scrollIntoView({block:"start",behavior:"smooth"})}
   }
   function send(text,shown){
     if(busy||!text.trim())return;
     userCount++;if(cur)cur.n++;
+    if(!matchMedia("(pointer:fine)").matches)ta.blur();
     bubble("user",esc(shown??text).replace(/\n/g,"<br>"));
     hist.push({role:"user",content:text});
     if(onUserMsg)onUserMsg(userCount);
