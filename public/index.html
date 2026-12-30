@@ -245,6 +245,7 @@ label.btn:has(+ .vh:focus-visible){outline:3px solid var(--blue);outline-offset:
       <button class="btn ghost" type="submit">M'expliquer</button>
     </form>
     <div id="apChat" class="chatWrap hide"></div>
+    <div id="apLab" class="hide"></div>
   </div>
 </section>
 
@@ -519,6 +520,8 @@ td.n{text-align:right;white-space:nowrap}
 
 <script src="/ref/5e.js"></script>
 <script src="/ref/adulte.js"></script>
+<script src="/ref/activites.js"></script>
+<script src="/labo.js"></script>
 <script>
 {
 /* ---------- Connexion ---------- */
@@ -632,6 +635,16 @@ function endSession(){
 /* ---------- Mise en forme ---------- */
 const SPK='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 function fmt(t,lang){
+  // Schémas du tuteur : bloc ```schema {json}``` rendu en dessin.
+  if(String(t).includes("```schema")){
+    const parts=String(t).split(/```schema\s*([\s\S]*?)```/);let out="";
+    parts.forEach((p,i)=>{
+      if(i%2){let o=null;try{o=JSON.parse(p)}catch(_){}out+=o&&window.LABO?LABO.schema(o):"";return}
+      const k=p.indexOf("```schema");
+      if(k>=0){out+=fmt(p.slice(0,k),lang)+'<p class="sch-wait">Je dessine un schéma…</p>'}else out+=fmt(p,lang);
+    });
+    return out;
+  }
   const lines=esc(t).replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/\[\[(.+?)\]\]/g,(m,x)=>lang?`<button type="button" class="say" data-say="${x}" data-lang="${lang}" aria-label="Écouter : ${x}">${x}${SPK}</button>`:x).split("\n");
   let out="",inList=false;
   for(const l of lines){
@@ -682,6 +695,13 @@ Règles :
 - En SVT, physique-chimie et technologie : pars d'une observation ou d'une expérience de la vie courante, utilise le vocabulaire scientifique exact et explique-le, et rappelle la démarche (hypothèse, expérience, conclusion) quand c'est utile. Chaque collège répartit ces thèmes entre la 5e, la 4e et la 3e : si la leçon de l'élève dépasse un peu la liste, aide-la quand même à son niveau.
 - Texte simple : pas de LaTeX, pas de tableau. Fractions avec /, puissances avec ² et ³, multiplication avec ×. Tu peux utiliser **gras** et des listes à tirets.
 - Vérifie chaque calcul deux fois avant de l'écrire.
+- Schémas : quand un visuel aide vraiment à comprendre, ajoute UN bloc de code « schema » (trois accents graves, le mot schema, le JSON, trois accents graves) contenant un JSON valide (un seul par message, textes courts, jamais pour donner la réponse d'un exercice). Modèles :
+  frise (histoire, dates) : \`\`\`schema {"type":"frise","titre":"…","items":[{"date":"800","texte":"Sacre de Charlemagne"}]}\`\`\`
+  étapes d'un processus (SVT, sciences, méthode ; "cycle":true s'il recommence) : \`\`\`schema {"type":"etapes","titre":"…","items":["…","…"],"cycle":false}\`\`\`
+  carte mentale pour résumer : \`\`\`schema {"type":"carte","centre":"…","branches":[{"titre":"…","items":["…"]}]}\`\`\`
+  comparaison : \`\`\`schema {"type":"compare","colonnes":[{"titre":"…","items":["…"]}]}\`\`\`
+  figure de géométrie (coordonnées en unités, y vers le haut ; segments [A,B,"texte facultatif","pointille" facultatif]) : \`\`\`schema {"type":"figure","points":{"A":[0,0],"B":[4,0],"C":[1,3]},"polygones":[["A","B","C"]],"segments":[["A","B","4 cm"]],"angles":[{"sommet":"A","de":"B","a":"C","texte":"70°"}],"cercles":[{"centre":"A","rayon":2}]}\`\`\`
+  diagramme en barres : \`\`\`schema {"type":"barres","titre":"…","items":[["lundi",12],["mardi",8]],"unite":""}\`\`\`
 - Si l'élève parle d'autre chose que l'école, ramène-la gentiment vers son travail. Si elle semble triste, inquiète ou en difficulté, réponds avec douceur et encourage-la à en parler à ses parents ou à un adulte de confiance.
 
 Programme de référence :
@@ -812,7 +832,7 @@ function renderFiche(){
   if(!openCell||!COMP[openCell]){f.classList.add("hide");return}
   const c=COMP[openCell],r=rate(openCell);
   f.classList.remove("hide");
-  f.innerHTML=`<h3>${esc(c.nom)}</h3><p class="small">${esc(c.matNom)} · ${esc(c.theme)} · <span class="dot s-${status(c.id)}"></span>${STAT[status(c.id)]}${r!==null?" · "+r+" % de bonnes réponses":""}</p><p>À savoir : ${esc(c.notions)}.</p><div class="row"><button class="btn" type="button" data-learn="${c.id}">Comprendre</button><button class="btn ghost" type="button" data-quiz="${c.id}">Faire un quiz</button></div>`;
+  f.innerHTML=`<h3>${esc(c.nom)}</h3><p class="small">${esc(c.matNom)} · ${esc(c.theme)} · <span class="dot s-${status(c.id)}"></span>${STAT[status(c.id)]}${r!==null?" · "+r+" % de bonnes réponses":""}</p><p>À savoir : ${esc(c.notions)}.</p><div class="row"><button class="btn" type="button" data-learn="${c.id}">Comprendre</button><button class="btn ghost" type="button" data-quiz="${c.id}">Faire un quiz</button>${window.LABO&&LABO.list(c.id).length?`<button class="btn ghost" type="button" data-lab="${c.id}">Manipuler</button>`:""}</div>`;
 }
 $("#v-accueil").addEventListener("click",e=>{
   const cell=e.target.closest("[data-cell]");
@@ -822,6 +842,7 @@ $("#v-accueil").addEventListener("click",e=>{
   const cs=e.target.closest("[data-conso]");
   if(cs){const x=CUR.aConsolider[+cs.dataset.conso];const m=REF.find(mm=>mm.nom===x.mat)||REF[0];go("apprendre");startLearn({id:"",nom:x.nom,notions:x.notions,mat:m.id,matNom:x.mat,theme:"À consolider",ancienne:true});return}
   const l=e.target.closest("[data-learn]");if(l){go("apprendre");startLearn(l.dataset.learn);return}
+  const lb=e.target.closest("[data-lab]");if(lb){go("apprendre");openLab(lb.dataset.lab);return}
   const q=e.target.closest("[data-quiz]");if(q){go("reviser");rvMat=COMP[q.dataset.quiz].mat;rvSel=[q.dataset.quiz];renderRv()}
 });
 $("#nameOk").onclick=()=>{const v=$("#nameIn").value.trim();if(!v)return;S.profil.prenom=v;saveProfil();renderHome()};
@@ -843,7 +864,7 @@ function renderAp(){
   if(!REF.find(m=>m.id===apMat))apMat=REF[0].id;
   matChips($("#apMat"),apMat,m=>{apMat=m;renderAp()});
   picker($("#apPick"),apMat,[],id=>startLearn(id));
-  $("#apMat").classList.remove("hide");$("#apPick").classList.remove("hide");$("#apFree").classList.remove("hide");$("#apFreeIn").value="";$("#apChat").classList.add("hide");
+  $("#apMat").classList.remove("hide");$("#apPick").classList.remove("hide");$("#apFree").classList.remove("hide");$("#apFreeIn").value="";$("#apChat").classList.add("hide");$("#apLab").classList.add("hide");$("#apLab").innerHTML="";
 }
 function startLearn(x){
   const c=typeof x==="string"?COMP[x]:x;if(!c)return;
@@ -860,6 +881,10 @@ function startLearn(x){
   const ex=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Un autre exemple"});
   ex.onclick=()=>ch.send("Tu peux me donner un autre exemple, plus simple ?");
   ch.tools.append(ex);
+  if(c.id&&window.LABO&&LABO.list(c.id).length){
+    const lb=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Manipuler ("+LABO.list(c.id).length+" activité"+(LABO.list(c.id).length>1?"s":"")+")"});
+    lb.onclick=()=>openLab(c.id);ch.tools.append(lb);
+  }
   if(c.id){
     const qz=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Je veux m'entraîner (quiz)"});
     qz.onclick=()=>{go("reviser");rvMat=c.mat;rvSel=[c.id];renderRv()};ch.tools.append(qz);
@@ -872,6 +897,40 @@ $("#apFree").onsubmit=e=>{
   startLearn({id:"",nom:t,notions:"titre de leçon donné par l'élève",mat:m.id,matNom:m.nom,theme:"Ma leçon",libre:true});
 };
 
+
+/* ---------- Manipuler : activités interactives ---------- */
+function openLab(id){
+  const c=COMP[id];if(!c||!window.LABO)return;
+  apMat=c.mat;
+  ["#apMat","#apPick","#apFree","#apChat"].forEach(x=>$(x).classList.add("hide"));$("#apChat").innerHTML="";
+  const root=$("#apLab");root.classList.remove("hide");
+  startSession("manipuler",c.mat,c.id);markVu(c.id);
+  const acts=LABO.list(id),done=new Set();
+  openSub(()=>{endSession();renderAp()});
+  const showList=()=>{
+    root.innerHTML="";
+    const head=document.createElement("div");head.className="chatHead sub";
+    head.innerHTML=`<div><b>${esc(c.nom)}</b><div class="small">${esc(c.matNom)} · Manipuler</div></div>`;head.prepend(backBtn("Sommaire"));root.append(head);
+    const ls=document.createElement("div");ls.className="lb-list";
+    acts.forEach((a,i)=>{const b=document.createElement("button");b.type="button";if(done.has(i))b.className="done";b.innerHTML=`${esc(a.titre)}<small>${esc(LABO.TYPE[a.t]||"")}${done.has(i)?" · fait ✓":""}</small>`;b.onclick=()=>runAct(i);ls.append(b)});
+    root.append(ls);
+    const ex=Object.assign(document.createElement("button"),{type:"button",className:"btn ghost",textContent:"Me faire expliquer cette notion"});ex.onclick=()=>{endSession();startLearn(id)};
+    root.append(ex);
+  };
+  const runAct=i=>{
+    const a=acts[i];root.innerHTML="";
+    const head=document.createElement("div");head.className="chatHead sub";
+    head.innerHTML=`<div><b>${esc(a.titre)}</b><div class="small">${esc(c.nom)}</div></div>`;
+    const bk=Object.assign(document.createElement("button"),{type:"button",className:"btn back",textContent:"← Activités"});bk.onclick=showList;head.prepend(bk);
+    const zone=document.createElement("div");root.append(head,zone);head.scrollIntoView({block:"start",behavior:"smooth"});
+    let counted=false;
+    LABO.run(zone,a,(sc,tot)=>{
+      done.add(i);if(cur){cur.n++;cur.score=(cur.score||0)+sc;cur.total=(cur.total||0)+tot}
+      if(!counted&&a.t!=="sim"||!counted&&tot>1){counted=true;recordAnswer(id,tot?sc/tot>=0.7:true);saveMaitrise()}
+    });
+  };
+  showList();
+}
 /* ---------- Devoirs ---------- */
 let dvImg=null,dvUrl="";
 function fillDv(){
@@ -1058,7 +1117,7 @@ $("#lsExam").onclick=()=>runQuiz(10,true,{imgs:lsImgs.map(x=>x.blob),mat:$("#lsM
 
 
 /* ---------- Espace parent ---------- */
-const MLAB={comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc",oral:"Oral",cartes:"Cartes"};
+const MLAB={manipuler:"Manipuler",comprendre:"Comprendre",devoirs:"Devoirs",quiz:"Quiz",controle:"Contrôle blanc",oral:"Oral",cartes:"Cartes"};
 function counts(R,M){const n={ok:0,mid:0,todo:0,none:0,total:0};R.matieres.forEach(m=>m.themes.forEach(t=>t.c.forEach(([id])=>{n[status(id,M)]++;n.total++})));return n}
 function fillResetMat(){const sel=$("#pResetMat");if(!sel)return;if(sel.dataset.done!==CUR.classe){sel.innerHTML='<option value="all">Toutes les matières</option>'+REF.map(m=>`<option value="${esc(m.id)}">${esc(m.nom)}</option>`).join("");sel.dataset.done=CUR.classe}fillResetComps()}
 function fillResetComps(){

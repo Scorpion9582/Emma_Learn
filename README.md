@@ -66,6 +66,10 @@ Ouvre `https://ADRESSE` sur l'appareil, installe l'app, puis connecte-toi :
 - **iPhone ou iPad**, dans Safari : bouton **Partager** > **Sur l'écran d'accueil**.
 - **Ordinateur** (Chrome ou Edge) : bouton **Installer l'application**, ou menu ⋮ > **Caster, enregistrer et partager** > **Installer la page en tant qu'application**.
 
+## Manipuler et schémas
+- **Schémas du tuteur** : dans Comprendre, Devoirs et Réviser, l'IA peut ajouter une frise, des étapes, une carte mentale, une comparaison, une figure de géométrie ou un diagramme en barres, dessinés par l'app (`public/labo.js`).
+- **Manipuler** : pour chacune des 141 notions de 5e, des activités interactives (associer, remettre dans l'ordre, classer, vrai/faux) et 16 simulations (droite graduée, fractions, triangle, repère, symétrie, aire, priorités, dé, moyenne, vitesse, états de l'eau, circuits, ombres, mouvements, programmation par blocs). Accès : bouton **Manipuler** sur la fiche d'une notion ou pendant une explication. Contenu : `public/ref/activites.js`. Sans coût d'IA.
+
 ## Comptes
 - **Admin** : crée les comptes (enfants et parents), réinitialise les mots de passe, supprime un compte. Il est aussi parent.
 - **Parent** : voit le suivi de ses enfants (onglet **Suivi**), son espace **Mes langues**, et peut réinitialiser le mot de passe de ses enfants ou leur créer un compte.
